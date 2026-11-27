@@ -1,0 +1,448 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get hello_world => 'Hi! You set up intl!';
+
+  @override
+  String get brand => 'BAK';
+
+  @override
+  String get tagline => 'Choose when your apps get your attention.';
+
+  @override
+  String get intro => 'Less mindless scrolling. More time for what matters.';
+
+  @override
+  String get begin => 'Get started';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get focus => 'Focus';
+
+  @override
+  String get limits => 'Apps & Rules';
+
+  @override
+  String get progress => 'Activity';
+
+  @override
+  String get greeting => 'Welcome back.';
+
+  @override
+  String get encourage => 'Ready for a little focus?';
+
+  @override
+  String get start => 'Start focus';
+
+  @override
+  String get mode => 'Timer only. Other apps remain available.';
+
+  @override
+  String get length => 'Duration in minutes';
+
+  @override
+  String get invalid => 'Choose 1 to 180 whole minutes.';
+
+  @override
+  String get intent => 'Session intention (optional)';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get resume => 'Resume';
+
+  @override
+  String get end => 'End session';
+
+  @override
+  String get confirm => 'End this session early?';
+
+  @override
+  String get keep => 'Keep session';
+
+  @override
+  String get history => 'Session history';
+
+  @override
+  String get empty => 'Your first session will appear here.';
+
+  @override
+  String get done => 'Session complete';
+
+  @override
+  String get early => 'Ended early';
+
+  @override
+  String get another => 'Start another session';
+
+  @override
+  String get reflect =>
+      'What would you like to take into the rest of your day?';
+
+  @override
+  String get error =>
+      'BAK couldn’t access your local sessions. Check available storage and try again.';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get today => 'Completed focus minutes today';
+
+  @override
+  String get nodata => 'No completed sessions today.';
+
+  @override
+  String get left => 'Time remaining';
+
+  @override
+  String get clear => 'Delete local data';
+
+  @override
+  String get clearConfirm => 'Delete your sessions and reset BAK?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get retention => 'Sessions stay in app storage until you delete them.';
+
+  @override
+  String get mins => 'min';
+
+  @override
+  String get actual => 'Recorded focus time';
+
+  @override
+  String get reader => 'BAK’s brain companion reading in a meadow';
+
+  @override
+  String get sessions => 'Completed';
+
+  @override
+  String get recorded => 'Logged';
+
+  @override
+  String get timerMode => 'Timer';
+
+  @override
+  String get ready => 'Ready';
+
+  @override
+  String get inUse => 'In use';
+
+  @override
+  String get usageTitle => 'Android usage access';
+
+  @override
+  String get usageExplain =>
+      'To count apps Android recorded entering the foreground in the past hour, BAK reads usage events on this device. App names are neither saved nor sent. You can skip this and still use Focus.';
+
+  @override
+  String get usageRequired => 'Usage access is off.';
+
+  @override
+  String get usageGranted => 'Usage access is on.';
+
+  @override
+  String get usageMissing =>
+      'No foreground activity reported for this hour yet.';
+
+  @override
+  String get usageCount => 'Distinct apps recorded in the past hour';
+
+  @override
+  String get usageSettings => 'Open usage access settings';
+
+  @override
+  String get usageUnavailable =>
+      'Usage information is temporarily unavailable.';
+
+  @override
+  String get usageUnsupported => 'This usage report is available on Android.';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get manageRules => 'Manage app rules';
+
+  @override
+  String get noRule => 'No restriction configured';
+
+  @override
+  String get ruleUnsupported =>
+      'App restrictions are unavailable on this platform.';
+
+  @override
+  String get ruleError => 'Couldn’t check the opening reminder.';
+
+  @override
+  String get checking => 'Checking rule…';
+
+  @override
+  String get onBreak => 'Break until';
+
+  @override
+  String get armed => 'Opening reminder configured until';
+
+  @override
+  String get disconnected => 'Service off · rule ends';
+
+  @override
+  String get ruleExplain =>
+      'With your permission, BAK uses Android Accessibility to notice window changes from your chosen app and return you to the launcher when it opens. BAK does not read screen text or send events off this device. You can end the rule or disable the service at any time. After a break, the reminder applies on the next opening.';
+
+  @override
+  String get consentRule => 'I agree · open accessibility settings';
+
+  @override
+  String get pickApp => 'Choose an app';
+
+  @override
+  String get noApps => 'No eligible launcher apps found.';
+
+  @override
+  String get restrictNow => 'Restrict now · 15 minutes';
+
+  @override
+  String get allowMinute => 'Allow this app for 1 minute';
+
+  @override
+  String get endRule => 'End restriction';
+
+  @override
+  String get lastRedirect => 'Last return to Home requested at';
+
+  @override
+  String get brainReader => 'A cartoon brain that rots the more you doomscroll';
+
+  @override
+  String get brainSharp => 'Your brain is sharp today';
+
+  @override
+  String get brainOkay => 'Holding steady';
+
+  @override
+  String get brainFoggy => 'Getting foggy';
+
+  @override
+  String get brainRotted => 'Brainrot is winning';
+
+  @override
+  String get brainNeedsUsage =>
+      'Turn on usage access so BAK can watch your brainrot time.';
+
+  @override
+  String brainFedMinutes(int minutes) {
+    return 'You fed the brainrot $minutes min today.';
+  }
+
+  @override
+  String brainHealedMinutes(int minutes) {
+    return 'Focus healed it $minutes min today.';
+  }
+
+  @override
+  String brainBudget(int used, int budget) {
+    return '$used / $budget min of brainrot today';
+  }
+
+  @override
+  String brainStreak(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days-day healthy streak',
+      one: '1-day healthy streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get brainTrend => 'Last 7 days';
+
+  @override
+  String get budgetTitle => 'Daily brainrot budget';
+
+  @override
+  String get budgetExplain => 'Stay under this to keep your streak alive.';
+
+  @override
+  String budgetValue(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get brainAlertTitle => '🧠 Brainrot is setting in';
+
+  @override
+  String brainAlertBody(int budget) {
+    return 'You\'ve passed your $budget-min brainrot budget today. Give your brain a break.';
+  }
+
+  @override
+  String get pickApps => 'Apps to limit';
+
+  @override
+  String get scheduleOn => 'Block on a daily schedule';
+
+  @override
+  String get scheduleExplain =>
+      'Return you home whenever a chosen app opens during these hours.';
+
+  @override
+  String get fromLabel => 'From';
+
+  @override
+  String get toLabel => 'Until';
+
+  @override
+  String get dailyLimitTitle => 'Daily time limit';
+
+  @override
+  String get dailyLimitExplain =>
+      'Block the apps once today\'s time on them passes this.';
+
+  @override
+  String get unlockTitle => 'Daily opens';
+
+  @override
+  String get unlockExplain =>
+      'Allow only this many opens each day before blocking.';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String get saveRule => 'Save rule';
+
+  @override
+  String get ruleScheduled => 'Scheduled block';
+
+  @override
+  String get ruleLimited => 'Daily limit active';
+
+  @override
+  String get ruleConfigured => 'Rule active';
+
+  @override
+  String limitValue(int minutes) {
+    return '$minutes min/day';
+  }
+
+  @override
+  String opensValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opens/day',
+      one: '1 open/day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String brainHealth(int percent) {
+    return '$percent% healthy';
+  }
+
+  @override
+  String get minsToday => 'min today';
+
+  @override
+  String get rulesSectionTitle => 'App rules';
+
+  @override
+  String get ruleNone => 'No app rule set yet. Add one in Apps & Rules.';
+
+  @override
+  String get ruleImmediate => 'Blocking now · 15-minute timer';
+
+  @override
+  String get ruleEveryDay => 'Every day';
+
+  @override
+  String ruleScheduleLine(String days, String from, String to) {
+    return 'Blocked $days · $from–$to';
+  }
+
+  @override
+  String get ruleServiceOff =>
+      'Accessibility service is off — the rule isn\'t enforcing.';
+
+  @override
+  String get windDownPreset => 'Wind-down · block apps overnight';
+
+  @override
+  String get weeklyTitle => 'This week';
+
+  @override
+  String get recapGrade => 'Brain grade';
+
+  @override
+  String get recapNoData => 'Not enough data yet — check back in a day or two.';
+
+  @override
+  String recapFocusTotal(int minutes) {
+    return '$minutes focus min';
+  }
+
+  @override
+  String recapRotTotal(int minutes) {
+    return '$minutes brainrot min';
+  }
+
+  @override
+  String recapUnderBudget(int days, int total) {
+    return '$days of $total days under budget';
+  }
+
+  @override
+  String recapWorst(String day) {
+    return 'Toughest day: $day';
+  }
+
+  @override
+  String get guardAlertTitle => '⚠️ BAK isn\'t enforcing your rules';
+
+  @override
+  String get guardAlertBody =>
+      'Reopen BAK and re-enable its accessibility service to resume blocking your chosen apps.';
+
+  @override
+  String get brainPoke1 => 'Keep going — I believe in you!';
+
+  @override
+  String get brainPoke2 => 'Every focused minute heals me.';
+
+  @override
+  String get brainPoke3 => 'Put the phone down — let\'s grow 🌱';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get welcomeBody =>
+      'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.';
+}

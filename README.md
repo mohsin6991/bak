@@ -1,0 +1,6 @@
+# BAK
+Choose when your apps get your attention. Home shows a decaying "brain" whose health reflects today's time on distracting (game/video/social) apps, healed by focus minutes, plus your immediate rule; Apps & Rules manages the rule, Activity shows available usage observations and focus history, and Settings clears local data. A focus timer remains available from Home. The brain meter needs Android usage access and never saves or sends app names.
+## Try the Android experiment
+Run `flutter pub get` and `flutter run -d emulator-5554` with Java 21 available for Gradle. In Apps & Rules read the disclosure, enable the BAK reminder in Android Accessibility settings, return, select an eligible app and start the 15-minute rule. Use the one-minute break or end the rule there.
+## Verify
+Run `flutter test`, `flutter analyze` and `flutter build apk --debug`. See docs/testing.md for the external-launch acceptance test and docs/platform-capabilities.md for platform and policy limits. On Android a single rule can now cover multiple apps and block by immediate timer, daily schedule, per-app daily time limit and/or a daily open cap; enforcement remains a best-effort accessibility redirect (it cannot hard-block, and schedules/limits are experimental). This experiment does not implement iOS shields.

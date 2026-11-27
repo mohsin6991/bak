@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BAK brand sky, used for the launch splash so the app opens on-brand
+         instead of a white flash. Matches Meadow.sky in the Flutter UI. -->
+    <color name="brand_sky">#FFAFE4FB</color>
+    <!-- BAK brand green, used behind the adaptive launcher icon. -->
+    <color name="brand_green">#FF387845</color>
+</resources>

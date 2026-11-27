@@ -1,0 +1,13 @@
+# Verification
+## Android opening reminder: hardware acceptance
+1. Install BAK and one nonessential third-party launcher app. Open Apps & Rules. With the service off, the start control must be disabled.
+2. Read the disclosure, agree, enable BAK in Accessibility settings, and return. Choose the test app and tap Restrict now. Leave BAK.
+3. Open the selected app. Confirm return to the launcher and inspect the last intervention timestamp. Open an unselected app and Settings; both should stay accessible.
+4. In BAK allow one minute. Open the app during the break. After expiry leave and reopen it; expect another return Home.
+5. End the rule and launch the app normally. Repeat with lock/unlock, service revocation, restart, force-stop, missing app, device clock changes and OEM battery restrictions. Record OS/model and failures. Check data deletion while a rule exists. Schedules, budgets and overlap have no implementation yet.
+Android 16 emulator follow-up: the normal Flutter run command built, installed and launched BAK after configuring the project Gradle daemon for Java 21. Started a 25-minute session, paused at 24:49, force-stopped the process and cold-launched BAK. The Focus screen restored 24:49 and the Resume control. This supersedes the earlier emulator installation failure below.
+Milestone 1: flutter analyze passed. All three Flutter tests passed (welcome/start/pause interaction, restart and deduplicated completion, early ending). Android assembleDebug succeeded using Corretto 21. The Android 16 emulator rejected installation with INSTALL_FAILED_INSUFFICIENT_STORAGE. Physical-device behavior remains unverified. The matching Xcode simulator runtime is missing.
+Build from android/ with `./gradlew -Dorg.gradle.java.home=$(/usr/libexec/java_home -v 21) assembleDebug`. From the project root launch the resulting APK with `flutter run -d emulator-5554 --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk`.
+Run flutter analyze, flutter test and flutter build apk --debug. When a compatible simulator is installed run flutter build ios --simulator.
+On a device, start a one-minute timer. Pause, lock and unlock: paused time should remain unchanged. Resume, background and restart the app before expiry, then after expiry. Repeat across device restart and offline. Check one history entry, accessible controls with large text and deletion in Settings.
+Native milestone gate: test deliberately granted, denied and revoked access, missing usage data, selected vs unselected apps, overlapping rules, temporary override expiration, screen lock, device restart and manufacturer battery restrictions. No native restriction test has passed in this milestone.
