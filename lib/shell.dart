@@ -7,6 +7,7 @@ import 'brain/brain.dart';
 import 'brain/brain_meter.dart';
 import 'brain/brain_trend.dart';
 import 'brain/weekly_recap_card.dart';
+import 'rules/break_intervention.dart';
 import 'rules/opening_rule.dart';
 import 'rules/rule_summary.dart';
 import 'focus/book.dart';
@@ -32,11 +33,18 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   final intention = TextEditingController();
   Timer? ticker;
   bool invalid = false, failed = false, finished = false;
+  bool showingRulePrompt = false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    if (OpeningRule.supported) {
+      OpeningRule.channel.setMethodCallHandler((call) async {
+        if (call.method == 'promptAvailable') await showRulePrompt();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => showRulePrompt());
+    }
   }
 
   void tick() {
@@ -52,11 +60,75 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) tick();
+    if (state == AppLifecycleState.resumed) {
+      tick();
+      showRulePrompt();
+    }
+  }
+
+  Future<void> showRulePrompt() async {
+    if (!mounted ||
+        !OpeningRule.supported ||
+        showingRulePrompt ||
+        book.data['welcome'] != true) {
+      return;
+    }
+    showingRulePrompt = true;
+    String? ticket;
+    try {
+      final prompt = await OpeningRule.channel.invokeMapMethod<String, String>(
+        'takePrompt',
+      );
+      if (!mounted || prompt == null || prompt['ticket'] == null) return;
+      ticket = prompt['ticket'];
+      final minutes = await Navigator.of(context).push<int>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => BreakIntervention(
+            targetLabel: prompt['label'],
+            singleApp: true,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (minutes != null) {
+        await OpeningRule.channel.invokeMethod<void>('break', {
+          'ticket': ticket,
+          'minutes': minutes,
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(labels.breakGranted)),
+          );
+        }
+      }
+    } on PlatformException {
+      if (mounted && ticket != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(labels.ruleError)),
+        );
+      }
+    } on MissingPluginException {
+      // This is not a device with the Android intervention bridge.
+    } finally {
+      if (ticket != null) {
+        try {
+          await OpeningRule.channel.invokeMethod<void>('dismissPrompt', {
+            'ticket': ticket,
+          });
+        } on PlatformException {
+          // Native state expires on its own.
+        } on MissingPluginException {
+          // The native bridge is not available.
+        }
+      }
+      showingRulePrompt = false;
+    }
   }
 
   @override
   void dispose() {
+    if (OpeningRule.supported) OpeningRule.channel.setMethodCallHandler(null);
     ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     minutes.dispose();
@@ -308,7 +380,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                 mounted) {
               if (OpeningRule.supported) {
                 try {
-                  await OpeningRule.channel.invokeMethod<void>('end');
+                  await OpeningRule.channel.invokeMethod<void>('resetRules');
                 } on Exception {
                   if (mounted) change(() => throw StateError('cleanup'));
                   return;

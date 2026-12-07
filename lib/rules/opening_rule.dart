@@ -375,6 +375,16 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               child: Text(words.restrictNow),
             ),
           ],
+          if (connected && widget.edit == null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(words.ruleShowPause),
+              subtitle: Text(words.ruleShowPauseExplain),
+              value: status?['autoPrompt'] == true,
+              onChanged: busy
+                  ? null
+                  : (enabled) => action('autoPrompt', {'enabled': enabled}),
+            ),
           if (connected &&
               (live || savedSched || savedLimit > 0 || savedOpens > 0) &&
               !onBreakNow)

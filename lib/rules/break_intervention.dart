@@ -6,9 +6,14 @@ import '../l10n/app_localizations.dart';
 /// BAK's in-app pause before temporary access. It does not implement an OS
 /// shield. Dismissing either step returns no duration and leaves rules alone.
 class BreakIntervention extends StatefulWidget {
-  const BreakIntervention({super.key, this.targetLabel});
+  const BreakIntervention({
+    super.key,
+    this.targetLabel,
+    this.singleApp = false,
+  });
 
   final String? targetLabel;
+  final bool singleApp;
 
   @override
   State<BreakIntervention> createState() => _BreakInterventionState();
@@ -81,7 +86,9 @@ class _BreakInterventionState extends State<BreakIntervention> {
                       const SizedBox(height: 10),
                       Text(
                         choosing
-                            ? words.breakTimeExplain
+                            ? (widget.singleApp
+                                  ? words.breakTimeSingle
+                                  : words.breakTimeExplain)
                             : target.isEmpty
                             ? words.breakStopGeneric
                             : words.breakStopTarget(target),

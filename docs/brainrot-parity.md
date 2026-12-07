@@ -43,3 +43,19 @@ does not change the rule. The current Android service still returns the user
 to Home after a matching event; it does not open this screen from another app.
 Native iOS shielding and launching the flow from a system intervention are
 still unimplemented.
+
+## Android: automatic pause after a matching redirect
+
+In **Apps & Rules**, enable the Accessibility service, save a rule for a
+nonessential app, then turn on **Open BAK when a rule kicks in**. This option is
+off until the user enables it. When a selected app triggers the rule, the service
+requests Home, then asks Android to open BAK's pause screen. No screen content is
+read and no overlay is used. If Android denies the activity start, the Home
+redirect is still the fallback. Choosing an exception from the automatically
+opened screen applies only to the app that caused that event; exiting does not
+change the rule. The user reopens the original app themselves.
+
+Flutter tests cover the cold-start bridge and ticket-backed duration. Verify the
+actual start from a selected app, no start for an unselected/allowed app,
+disabling the option, returning from a break and not granting a stale prompt on
+both cold and warm physical Android devices. This is not iPhone shielding.

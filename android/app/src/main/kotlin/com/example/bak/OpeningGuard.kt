@@ -2,13 +2,16 @@ package com.example.bak
 
 import android.accessibilityservice.AccessibilityService
 import android.app.AppOpsManager
+import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.view.accessibility.AccessibilityEvent
@@ -151,6 +154,73 @@ class OpeningGuard : AccessibilityService() {
         private set }
     private val prefs get() = getSharedPreferences("opening", MODE_PRIVATE)
     private var lastCount = 0L
+    private var lastPrompt: Long? = null
+    private val ui get() = getSharedPreferences("intervention_options", MODE_PRIVATE)
+    private var pending: OpeningPrompt? = null
+
+    internal fun hasAutoPrompt(): Boolean = ui.getBoolean("enabled", false)
+
+    internal fun setAutoPrompt(enabled: Boolean) {
+        ui.edit().putBoolean("enabled", enabled).apply()
+        if (!enabled) pending = null
+    }
+
+    internal fun clearPrompt() { pending = null }
+
+    internal fun takePrompt(): Map<String, String>? {
+        val request = pending ?: return null
+        if (!hasAutoPrompt() || request.delivered || !request.isValid(25000L) ||
+            request.app !in targets()
+        ) return null
+        request.delivered = true
+        return mapOf("ticket" to request.id, "label" to request.label)
+    }
+
+    internal fun acceptPrompt(ticket: String, minutes: Int) {
+        val request = checkNotNull(pending)
+        check(hasAutoPrompt() && request.id == ticket && request.delivered &&
+            request.isValid(180000L) && request.app in targets())
+        val now = System.currentTimeMillis()
+        val ruleEnd = prefs.getLong("until", 0)
+        val next = now + minutes * 60000L
+        // Keep this exception scoped to the app that triggered the pause.
+        prefs.edit().putString("appAllowTarget", request.app)
+            .putLong("appAllowUntil", if (ruleEnd > now) minOf(next, ruleEnd) else next)
+            .apply()
+        pending = null
+    }
+
+    internal fun declinePrompt(ticket: String) {
+        if (pending?.id == ticket) pending = null
+    }
+
+    private fun offerPrompt(app: String) {
+        if (!hasAutoPrompt()) return
+        if (getSystemService(PowerManager::class.java)?.isInteractive != true ||
+            getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastPrompt?.let { now - it < 1800L } == true) return
+        lastPrompt = now
+        val request = OpeningPrompt(java.util.UUID.randomUUID().toString(), app, appLabel(app), now)
+        pending = request
+        try {
+            // No overlay or full-screen-intent permission. Android can decline
+            // a background activity start; in that case the Home redirect stays.
+            startActivity(Intent(this, MainActivity::class.java)
+                .setAction(MainActivity.OPEN_RULE_PAUSE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        } catch (failure: RuntimeException) {
+            pending = null
+        }
+    }
+
+    private data class OpeningPrompt(
+        val id: String, val app: String, val label: String, val createdAt: Long,
+        var delivered: Boolean = false,
+    ) {
+        fun isValid(maxAge: Long): Boolean =
+            SystemClock.elapsedRealtime() - createdAt in 0L..maxAge
+    }
 
     private fun targets(): Set<String> = prefs.getStringSet("targets", emptySet()) ?: emptySet()
 
@@ -184,7 +254,10 @@ class OpeningGuard : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg !in targets() || pkg !in eligibleApps()) return
         val now = System.currentTimeMillis()
-        if (now < prefs.getLong("allow", 0)) return // honouring a one-minute break
+        if (now < prefs.getLong("allow", 0) ||
+            (pkg == prefs.getString("appAllowTarget", null) &&
+                now < prefs.getLong("appAllowUntil", 0))
+        ) return
 
         val immediate = now < prefs.getLong("until", 0)
         val scheduled = scheduleActive(java.util.Calendar.getInstance())
@@ -209,6 +282,7 @@ class OpeningGuard : AccessibilityService() {
         if (performGlobalAction(GLOBAL_ACTION_HOME)) {
             prefs.edit().putLong("last", now).apply()
             Toast.makeText(this, "BAK returned you home. Manage this rule in BAK.", Toast.LENGTH_SHORT).show()
+            offerPrompt(pkg)
         }
     }
 

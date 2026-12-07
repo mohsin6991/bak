@@ -13,10 +13,30 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    companion object { const val OPEN_RULE_PAUSE = "com.example.bak.OPEN_RULE_PAUSE" }
+
+    private var ruleChannel: MethodChannel? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_RULE_PAUSE) {
+            // The intent is only a wake-up hint. It carries no target or
+            // authorization; Flutter must consume a real in-process event.
+            ruleChannel?.invokeMethod("promptAvailable", null)
+        }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ruleChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        MethodChannel(messenger, "bak/rules").setMethodCallHandler { call, result ->
+        val rules = MethodChannel(messenger, "bak/rules")
+        ruleChannel = rules
+        rules.setMethodCallHandler { call, result ->
             val prefs = getSharedPreferences("opening", MODE_PRIVATE)
             val now = System.currentTimeMillis()
             // Chosen apps come as a list; accept a lone "target" for safety.
@@ -27,9 +47,20 @@ class MainActivity : FlutterActivity() {
             try {
                 when(call.method) {
                     "apps" -> result.success(eligibleApps())
+                    "takePrompt" -> result.success(OpeningGuard.connected?.takePrompt())
+                    "dismissPrompt" -> {
+                        call.argument<String>("ticket")?.let { OpeningGuard.connected?.declinePrompt(it) }
+                        result.success(null)
+                    }
+                    "autoPrompt" -> {
+                        val guard = checkNotNull(OpeningGuard.connected)
+                        guard.setAutoPrompt(call.argument<Boolean>("enabled") == true)
+                        result.success(null)
+                    }
                     "appUsage" -> result.success(foregroundMinutesTodayAll()?.filterKeys { it in eligibleApps() })
                     "status" -> result.success(mapOf(
                         "connected" to (OpeningGuard.connected != null),
+                        "autoPrompt" to (OpeningGuard.connected?.hasAutoPrompt() == true),
                         "targets" to (prefs.getStringSet("targets", emptySet())?.toList() ?: emptyList<String>()),
                         "label" to prefs.getString("label", null),
                         "until" to prefs.getLong("until", 0), "allow" to prefs.getLong("allow", 0),
@@ -48,6 +79,7 @@ class MainActivity : FlutterActivity() {
                             .putStringSet("targets", targets.toSet())
                             .putString("label", targets.joinToString(", ") { eligible[it] ?: it })
                             .putLong("until", now + minutes * 60000L).apply()
+                        OpeningGuard.connected?.clearPrompt()
                         OpeningGuard.connected?.configure()
                         result.success(null)
                     }
@@ -65,6 +97,7 @@ class MainActivity : FlutterActivity() {
                             .putInt("to", call.argument<Int>("to") ?: 0)
                             .putInt("limit", call.argument<Int>("limit") ?: 0)
                             .putInt("opens", call.argument<Int>("opens") ?: 0).apply()
+                        OpeningGuard.connected?.clearPrompt()
                         OpeningGuard.connected?.configure()
                         result.success(null)
                     }
@@ -73,13 +106,26 @@ class MainActivity : FlutterActivity() {
                         check(OpeningGuard.connected != null)
                         val duration = call.argument<Int>("minutes") ?: 1
                         check(duration in listOf(1, 5, 10, 15, 30))
-                        val until = prefs.getLong("until", 0)
-                        val next = now + duration * 60000L
-                        val end = if (until > now) minOf(next, until) else next
-                        prefs.edit().putLong("allow", end).apply()
+                        val ticket = call.argument<String>("ticket")
+                        if (ticket != null) {
+                            checkNotNull(OpeningGuard.connected).acceptPrompt(ticket, duration)
+                        } else {
+                            val until = prefs.getLong("until", 0)
+                            val next = now + duration * 60000L
+                            val end = if (until > now) minOf(next, until) else next
+                            prefs.edit().putLong("allow", end).apply()
+                        }
                         result.success(null)
                     }
-                    "end" -> { prefs.edit().clear().apply(); OpeningGuard.connected?.configure(); result.success(null) }
+                    "end", "resetRules" -> {
+                        prefs.edit().clear().apply()
+                        if (call.method == "resetRules") {
+                            getSharedPreferences("intervention_options", MODE_PRIVATE).edit().clear().apply()
+                        }
+                        OpeningGuard.connected?.clearPrompt()
+                        OpeningGuard.connected?.configure()
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (failure: RuntimeException) { result.error("unavailable",null,null) }

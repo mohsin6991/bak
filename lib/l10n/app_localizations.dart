@@ -550,6 +550,30 @@ abstract class AppLocalizations {
   /// **'Keep my rule on'**
   String get breakStayFocused;
 
+  /// No description provided for @breakTimeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose temporary access for this app only. It won’t extend a timed rule.'**
+  String get breakTimeSingle;
+
+  /// No description provided for @breakGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary access is on. Reopen the app when you’re ready.'**
+  String get breakGranted;
+
+  /// No description provided for @ruleShowPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Open BAK when a rule kicks in'**
+  String get ruleShowPause;
+
+  /// No description provided for @ruleShowPauseExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'When Android Accessibility detects a selected app opening, BAK tries to show a pause after returning you home. Off keeps the return-to-home reminder only.'**
+  String get ruleShowPauseExplain;
+
   /// No description provided for @breakDuration.
   ///
   /// In en, this message translates to:

@@ -248,6 +248,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get breakStayFocused => 'Keep my rule on';
 
   @override
+  String get breakTimeSingle =>
+      'Choose temporary access for this app only. It won’t extend a timed rule.';
+
+  @override
+  String get breakGranted =>
+      'Temporary access is on. Reopen the app when you’re ready.';
+
+  @override
+  String get ruleShowPause => 'Open BAK when a rule kicks in';
+
+  @override
+  String get ruleShowPauseExplain =>
+      'When Android Accessibility detects a selected app opening, BAK tries to show a pause after returning you home. Off keeps the return-to-home reminder only.';
+
+  @override
   String breakDuration(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
