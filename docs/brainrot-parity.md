@@ -46,7 +46,7 @@ still unimplemented.
 
 ## Android: automatic pause after a matching redirect
 
-In **Apps & Rules**, enable the Accessibility service, save a rule for a
+In **Block**, enable the Accessibility service, save a rule for a
 nonessential app, then turn on **Open BAK when a rule kicks in**. This option is
 off until the user enables it. When a selected app triggers the rule, the service
 requests Home, then asks Android to open BAK's pause screen. No screen content is
@@ -59,3 +59,13 @@ Flutter tests cover the cold-start bridge and ticket-backed duration. Verify the
 actual start from a selected app, no start for an unselected/allowed app,
 disabling the option, returning from a break and not granting a stale prompt on
 both cold and warm physical Android devices. This is not iPhone shielding.
+
+## Android: Block overview and setup
+
+The **Block** tab shows the current rule, access/permission warnings and break
+controls. Choose **Block now** for 15 minutes, **Daily Limit** for a per-app
+daily budget, **Bedtime** (defaults to 10 p.m.–7 a.m.), or **Custom rule** for
+combined conditions. The user confirms replacement of an existing rule; BAK
+still runs one rule over one app list. Presets do not save until the user
+reviews the app selection and confirms. For an overnight schedule, selected
+days refer to the evening on which the window begins.

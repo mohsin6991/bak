@@ -70,7 +70,7 @@ void main() {
       tester
           .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save rule'))
           .onPressed,
-      isNotNull,
+      isNull, // No schedule or budget selected yet.
     );
 
     final restrict = find.textContaining('Restrict now');
@@ -135,6 +135,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    final schedule = find.text('Block on a daily schedule');
+    await tester.ensureVisible(schedule);
+    await tester.tap(schedule);
     await tester.pumpAndSettle();
     final save = find.textContaining('Save rule');
     await tester.ensureVisible(save);

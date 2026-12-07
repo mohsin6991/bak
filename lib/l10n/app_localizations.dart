@@ -139,7 +139,7 @@ abstract class AppLocalizations {
   /// No description provided for @limits.
   ///
   /// In en, this message translates to:
-  /// **'Apps & Rules'**
+  /// **'Block'**
   String get limits;
 
   /// No description provided for @progress.
@@ -805,7 +805,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleNone.
   ///
   /// In en, this message translates to:
-  /// **'No app rule set yet. Add one in Apps & Rules.'**
+  /// **'No app rule set yet. Set one up in Block.'**
   String get ruleNone;
 
   /// No description provided for @ruleImmediate.
@@ -832,11 +832,89 @@ abstract class AppLocalizations {
   /// **'Accessibility service is off — the rule isn\'t enforcing.'**
   String get ruleServiceOff;
 
-  /// No description provided for @windDownPreset.
+  /// No description provided for @blockCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Wind-down · block apps overnight'**
-  String get windDownPreset;
+  /// **'Current rule'**
+  String get blockCurrent;
+
+  /// No description provided for @blockSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'BAK runs one rule at a time.'**
+  String get blockSingle;
+
+  /// No description provided for @blockInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Block now'**
+  String get blockInstant;
+
+  /// No description provided for @blockInstantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take 15 minutes away from the apps you choose.'**
+  String get blockInstantHint;
+
+  /// No description provided for @blockDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Limit'**
+  String get blockDaily;
+
+  /// No description provided for @blockDailyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a daily time budget for each selected app.'**
+  String get blockDailyHint;
+
+  /// No description provided for @blockBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get blockBedtime;
+
+  /// No description provided for @blockBedtimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep selected apps out of reach overnight.'**
+  String get blockBedtimeHint;
+
+  /// No description provided for @blockCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom rule'**
+  String get blockCustom;
+
+  /// No description provided for @blockCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a schedule, a usage limit or a cap on opens.'**
+  String get blockCustomHint;
+
+  /// No description provided for @blockReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the current rule?'**
+  String get blockReplace;
+
+  /// No description provided for @blockReplaceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace rule'**
+  String get blockReplaceAction;
+
+  /// No description provided for @blockNeedsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily time limits need Android usage access.'**
+  String get blockNeedsUsage;
+
+  /// No description provided for @blockDistinctTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose different start and end times.'**
+  String get blockDistinctTimes;
 
   /// No description provided for @weeklyTitle.
   ///

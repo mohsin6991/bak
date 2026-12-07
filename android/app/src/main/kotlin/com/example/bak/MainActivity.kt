@@ -60,6 +60,7 @@ class MainActivity : FlutterActivity() {
                     "appUsage" -> result.success(foregroundMinutesTodayAll()?.filterKeys { it in eligibleApps() })
                     "status" -> result.success(mapOf(
                         "connected" to (OpeningGuard.connected != null),
+                        "hasUsageAccess" to hasUsageAccess(),
                         "autoPrompt" to (OpeningGuard.connected?.hasAutoPrompt() == true),
                         "targets" to (prefs.getStringSet("targets", emptySet())?.toList() ?: emptyList<String>()),
                         "label" to prefs.getString("label", null),
@@ -69,6 +70,10 @@ class MainActivity : FlutterActivity() {
                         "to" to prefs.getInt("to", 0), "limit" to prefs.getInt("limit", 0),
                         "opens" to prefs.getInt("opens", 0)))
                     "settings" -> { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); result.success(null) }
+                    "usageSettings" -> {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        result.success(null)
+                    }
                     "start" -> {
                         val targets = targetList()
                         val eligible = eligibleApps()
@@ -88,15 +93,26 @@ class MainActivity : FlutterActivity() {
                         val eligible = eligibleApps()
                         check(targets.isNotEmpty() && targets.all { it in eligible })
                         check(OpeningGuard.connected != null)
+                        val schedule = call.argument<Boolean>("sched") ?: false
+                        val from = call.argument<Int>("from") ?: 0
+                        val to = call.argument<Int>("to") ?: 0
+                        val days = call.argument<Int>("days") ?: 0
+                        val limit = call.argument<Int>("limit") ?: 0
+                        val opens = call.argument<Int>("opens") ?: 0
+                        check(from in 0..1439 && to in 0..1439 && days in 0..127)
+                        check(limit in 0..1440 && opens >= 0)
+                        check(!schedule || from != to)
+                        check(limit == 0 || hasUsageAccess())
+                        check(schedule || limit > 0 || opens > 0)
                         prefs.edit().clear()
                             .putStringSet("targets", targets.toSet())
                             .putString("label", targets.joinToString(", ") { eligible[it] ?: it })
-                            .putBoolean("sched", call.argument<Boolean>("sched") ?: false)
-                            .putInt("days", call.argument<Int>("days") ?: 0)
-                            .putInt("from", call.argument<Int>("from") ?: 0)
-                            .putInt("to", call.argument<Int>("to") ?: 0)
-                            .putInt("limit", call.argument<Int>("limit") ?: 0)
-                            .putInt("opens", call.argument<Int>("opens") ?: 0).apply()
+                            .putBoolean("sched", schedule)
+                            .putInt("days", days)
+                            .putInt("from", from)
+                            .putInt("to", to)
+                            .putInt("limit", limit)
+                            .putInt("opens", opens).apply()
                         OpeningGuard.connected?.clearPrompt()
                         OpeningGuard.connected?.configure()
                         result.success(null)

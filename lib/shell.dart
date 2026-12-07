@@ -348,7 +348,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         button(labels.begin, () => change(() => book.write({'welcome': true}))),
       ];
     if (tab == 1) return focus();
-    if (tab == 2) return [heading(labels.limits), const OpeningRule()];
+    if (tab == 2) return [heading(labels.limits), const OpeningRule(overview: true)];
     if (tab == 4)
       return [
         heading(labels.settings),

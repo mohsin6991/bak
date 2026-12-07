@@ -45,6 +45,20 @@ internal fun Context.appLabel(pkg: String): String = try {
     packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
 } catch (failure: RuntimeException) { pkg }
 
+internal fun Context.hasUsageAccess(): Boolean {
+    val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    return ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName) ==
+        AppOpsManager.MODE_ALLOWED
+}
+
+// A selected day is the day the block begins, including overnight blocks.
+internal fun inRuleWindow(minute: Int, dow: Int, days: Int, from: Int, to: Int): Boolean {
+    if (from == to) return false
+    val inWindow = if (from < to) minute in from until to else minute >= from || minute < to
+    val startDay = if (from > to && minute < to) (dow + 6) % 7 else dow
+    return inWindow && (days == 0 || (days and (1 shl startDay)) != 0)
+}
+
 // Foreground milliseconds per distracting package so far today, or null when
 // usage access is off. Shared by the live brain meter (MainActivity) and the
 // background watcher (BrainWatchWorker) so both measure brainrot the same way.
@@ -241,12 +255,10 @@ class OpeningGuard : AccessibilityService() {
         if (!prefs.getBoolean("sched", false)) return false
         val from = prefs.getInt("from", 0)
         val to = prefs.getInt("to", 0)
-        if (from == to) return false
         val minute = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
         val dow = cal.get(java.util.Calendar.DAY_OF_WEEK) - 1 // Calendar SUNDAY=1 -> bit 0
         val days = prefs.getInt("days", 0)
-        val inWindow = if (from < to) minute in from until to else minute >= from || minute < to
-        return inWindow && (days == 0 || (days and (1 shl dow)) != 0)
+        return inRuleWindow(minute, dow, days, from, to)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

@@ -30,7 +30,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focus => 'Focus';
 
   @override
-  String get limits => 'Apps & Rules';
+  String get limits => 'Block';
 
   @override
   String get progress => 'Activity';
@@ -419,7 +419,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesSectionTitle => 'App rules';
 
   @override
-  String get ruleNone => 'No app rule set yet. Add one in Apps & Rules.';
+  String get ruleNone => 'No app rule set yet. Set one up in Block.';
 
   @override
   String get ruleImmediate => 'Blocking now · 15-minute timer';
@@ -437,7 +437,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Accessibility service is off — the rule isn\'t enforcing.';
 
   @override
-  String get windDownPreset => 'Wind-down · block apps overnight';
+  String get blockCurrent => 'Current rule';
+
+  @override
+  String get blockSingle => 'BAK runs one rule at a time.';
+
+  @override
+  String get blockInstant => 'Block now';
+
+  @override
+  String get blockInstantHint =>
+      'Take 15 minutes away from the apps you choose.';
+
+  @override
+  String get blockDaily => 'Daily Limit';
+
+  @override
+  String get blockDailyHint => 'Set a daily time budget for each selected app.';
+
+  @override
+  String get blockBedtime => 'Bedtime';
+
+  @override
+  String get blockBedtimeHint => 'Keep selected apps out of reach overnight.';
+
+  @override
+  String get blockCustom => 'Custom rule';
+
+  @override
+  String get blockCustomHint =>
+      'Set a schedule, a usage limit or a cap on opens.';
+
+  @override
+  String get blockReplace => 'Replace the current rule?';
+
+  @override
+  String get blockReplaceAction => 'Replace rule';
+
+  @override
+  String get blockNeedsUsage => 'Daily time limits need Android usage access.';
+
+  @override
+  String get blockDistinctTimes => 'Choose different start and end times.';
 
   @override
   String get weeklyTitle => 'This week';
