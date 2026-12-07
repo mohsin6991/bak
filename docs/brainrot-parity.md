@@ -1,0 +1,20 @@
+# BAK functional parity checklist
+
+Reference: Smolworks' Brainrot for iPhone ([App Store](https://apps.apple.com/app/id6744338972), [official product site](https://thebrainrotapp.com/), [developer FAQ](https://thebrainrotapp.com/faq.html)). Preserve the behavior goals, not the original app's code, artwork, or copy. Public materials do not show every paid, onboarding, or release-specific screen.
+
+| Feature in reference | BAK status / remaining work |
+| --- | --- |
+| Brain reacts to distracting screen time | BAK already has a decaying/healing mascot and distracting-app usage summary. Verify device classifications and permission-denied states. |
+| Pick apps and shield them | Android has a user-enabled return-to-Home intervention, not a hard shield. iPhone has no native shield yet. Implement and verify Apple's authorized system picker and shielding path. |
+| Block websites | Not implemented. Verify domain shielding on iPhone and supported Android options separately. |
+| Pause before reopening; let through for a short time | This branch adds an intentional prompt and selectable timed breaks inside BAK's Android rule. The on-launch interruption experience, per-app overrides and expiry behavior still need product and hardware validation. |
+| Instant and scheduled blocks | Experimental on Android. The reference advertises categories and daily allowances as well. Verify overnight days, multiple schedules, time budgets, revocation and OEM reliability. No iPhone schedule enforcement. |
+| Focus timer and Pomodoro | BAK has a persistent, manual focus timer. Automated focus/break cycles and their settings still need implementation. |
+| Mindful breaks | Timed access is not a full guided break flow; map and verify the reference flow separately. |
+| Activity insights and weekly report | BAK has session history, a weekly recap, a streak and a trend. Pickups, category breakdowns, comparable weekly stats and report notifications need review. |
+| Streak-driven themes and recurring challenges | BAK has streak milestones; theme unlocks and challenges remain. Build original themes/challenges and optional alternate app icons. |
+| Additional interruption styles | The published release history mentions a screen-time receipt; verify exact flows in the installed version. BAK has no such interruption yet. |
+| Settings and device syncing | BAK has local data and a daily usage budget. The reference advertises rules/settings sync across iOS devices and a troubleshooting refresh. These are not in BAK. |
+| Subscription and trial | Not implemented. Match entitlements only after the owner's pricing and product decisions; no purchase or paywall imposed by this branch. |
+
+Use a real iPhone walkthrough to catch anything absent from the listing. For iOS native testing, use a signed device build with the appropriate Apple capabilities. Android enforcement and data behavior require Android device checks; do not claim equivalence from widget tests.

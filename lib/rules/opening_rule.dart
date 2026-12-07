@@ -89,7 +89,9 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
           limit = data['limit'] as int? ?? 0;
           opens = data['opens'] as int? ?? 0;
         }
-        selected.removeWhere((key) => apps.isNotEmpty && !apps.containsKey(key));
+        selected.removeWhere(
+          (key) => apps.isNotEmpty && !apps.containsKey(key),
+        );
         problem = false;
       });
       expiry?.cancel();
@@ -128,6 +130,36 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
     'limit': limit,
     'opens': opens,
   };
+
+  Future<void> chooseBreak(AppLocalizations words) async {
+    final duration = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            Text(
+              words.breakTitle,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(words.breakPrompt),
+            const SizedBox(height: 8),
+            for (final minutes in [1, 5, 10, 15, 30])
+              ListTile(
+                title: Text(words.breakDuration(minutes)),
+                onTap: () => Navigator.pop(context, minutes),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (duration != null && mounted) {
+      await action('break', {'minutes': duration});
+    }
+  }
 
   Future<void> pickTime(bool start) async {
     final value = start ? fromMin : toMin;
@@ -189,8 +221,12 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
         ? words.checking
         : !configured
         ? words.noRule
+        : !connected
+        ? '${status?["label"]} · ${words.disconnected}'
+        : onBreakNow
+        ? '${status?["label"]} · ${words.onBreak} · ${time(allow)}'
         : live
-        ? '${status?["label"]} · ${connected ? (onBreakNow ? words.onBreak : words.armed) : words.disconnected} · ${time(onBreakNow ? allow : until)}'
+        ? '${status?["label"]} · ${words.armed} · ${time(until)}'
         : savedSched
         ? '${status?["label"]} · ${words.ruleScheduled}'
         : savedLimit > 0
@@ -235,7 +271,10 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               icon: const Icon(Icons.bedtime_outlined),
               label: Text(words.windDownPreset),
             ),
-            Text(words.pickApps, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              words.pickApps,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             for (final entry in apps.entries)
               CheckboxListTile(
                 dense: true,
@@ -287,7 +326,9 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => pickTime(true),
-                      child: Text('${words.fromLabel} ${minutesLabel(fromMin)}'),
+                      child: Text(
+                        '${words.fromLabel} ${minutesLabel(fromMin)}',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -301,28 +342,38 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               ),
             ],
             const Divider(),
-            Text(words.dailyLimitTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              words.dailyLimitTitle,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             Text(words.dailyLimitExplain),
             Wrap(
               spacing: 8,
               children: [
                 for (final value in [0, 15, 30, 60, 120])
                   ChoiceChip(
-                    label: Text(value == 0 ? words.off : words.limitValue(value)),
+                    label: Text(
+                      value == 0 ? words.off : words.limitValue(value),
+                    ),
                     selected: limit == value,
                     onSelected: (_) => setState(() => limit = value),
                   ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(words.unlockTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              words.unlockTitle,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             Text(words.unlockExplain),
             Wrap(
               spacing: 8,
               children: [
                 for (final value in [0, 1, 3, 5])
                   ChoiceChip(
-                    label: Text(value == 0 ? words.off : words.opensValue(value)),
+                    label: Text(
+                      value == 0 ? words.off : words.opensValue(value),
+                    ),
                     selected: opens == value,
                     onSelected: (_) => setState(() => opens = value),
                   ),
@@ -340,10 +391,12 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               child: Text(words.restrictNow),
             ),
           ],
-          if (configured && !onBreakNow)
+          if (connected &&
+              (live || savedSched || savedLimit > 0 || savedOpens > 0) &&
+              !onBreakNow)
             OutlinedButton(
-              onPressed: busy ? null : () => action('break'),
-              child: Text(words.allowMinute),
+              onPressed: busy ? null : () => chooseBreak(words),
+              child: Text(words.breakChoose),
             ),
           if (configured)
             TextButton(

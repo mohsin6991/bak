@@ -220,7 +220,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restrictNow => 'Restrict now · 15 minutes';
 
   @override
-  String get allowMinute => 'Allow this app for 1 minute';
+  String get breakChoose => 'Take a timed break';
+
+  @override
+  String get breakTitle => 'Take a moment';
+
+  @override
+  String get breakPrompt =>
+      'Do you need these apps right now? Pick a short break, or close this panel to keep your rule on. A break never extends a timed rule.';
+
+  @override
+  String breakDuration(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get endRule => 'End restriction';

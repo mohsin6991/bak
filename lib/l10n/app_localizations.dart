@@ -502,11 +502,29 @@ abstract class AppLocalizations {
   /// **'Restrict now · 15 minutes'**
   String get restrictNow;
 
-  /// No description provided for @allowMinute.
+  /// No description provided for @breakChoose.
   ///
   /// In en, this message translates to:
-  /// **'Allow this app for 1 minute'**
-  String get allowMinute;
+  /// **'Take a timed break'**
+  String get breakChoose;
+
+  /// No description provided for @breakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a moment'**
+  String get breakTitle;
+
+  /// No description provided for @breakPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you need these apps right now? Pick a short break, or close this panel to keep your rule on. A break never extends a timed rule.'**
+  String get breakPrompt;
+
+  /// No description provided for @breakDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String breakDuration(int minutes);
 
   /// No description provided for @endRule.
   ///

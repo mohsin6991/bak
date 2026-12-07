@@ -70,8 +70,13 @@ class MainActivity : FlutterActivity() {
                     }
                     "break" -> {
                         check(prefs.getStringSet("targets", emptySet())?.isNotEmpty() == true)
+                        check(OpeningGuard.connected != null)
+                        val duration = call.argument<Int>("minutes") ?: 1
+                        check(duration in listOf(1, 5, 10, 15, 30))
                         val until = prefs.getLong("until", 0)
-                        prefs.edit().putLong("allow", if (until > now) minOf(now + 60000L, until) else now + 60000L).apply()
+                        val next = now + duration * 60000L
+                        val end = if (until > now) minOf(next, until) else next
+                        prefs.edit().putLong("allow", end).apply()
                         result.success(null)
                     }
                     "end" -> { prefs.edit().clear().apply(); OpeningGuard.connected?.configure(); result.success(null) }

@@ -29,7 +29,8 @@ void main() {
             ..['until'] = now + 900000;
           return null;
         case 'break':
-          status['allow'] = now + 60000;
+          expect(call.arguments['minutes'], 10);
+          status['allow'] = now + 600000;
           return null;
         case 'end':
           status
@@ -76,7 +77,12 @@ void main() {
     await tester.ensureVisible(restrict);
     await tester.tap(restrict);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Allow this app'));
+    final breakButton = find.text('Take a timed break');
+    await tester.ensureVisible(breakButton);
+    await tester.tap(breakButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Take a moment'), findsOneWidget);
+    await tester.tap(find.text('10 minutes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Break until'), findsOneWidget);
     await tester.tap(find.text('End restriction'));
