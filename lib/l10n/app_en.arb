@@ -172,5 +172,14 @@
   "greetingMorning": "Good morning",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
-  "welcomeBody": "A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time."
+  "welcomeBody": "A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.",
+  "statsDistracting": "Distracting time",
+  "statsFocus": "Focus time",
+  "statsNotRecorded": "Not recorded",
+  "statsWeek": "Last 7 days",
+  "statsDuration": "{hours, plural, =0{{minutes}m} other{{hours}h {minutes}m}}",
+  "@statsDuration": { "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
+  "statsAverage": "{count, plural, =1{Average: {duration} across 1 recorded day} other{Average: {duration} across {count} recorded days}}",
+  "@statsAverage": { "placeholders": { "duration": { "type": "String" }, "count": { "type": "int" } } },
+  "statsCoverage": "Recorded use of distracting apps only. Missing days are not zero."
 }

@@ -463,4 +463,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get welcomeBody =>
       'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.';
+
+  @override
+  String get statsDistracting => 'Distracting time';
+
+  @override
+  String get statsFocus => 'Focus time';
+
+  @override
+  String get statsNotRecorded => 'Not recorded';
+
+  @override
+  String get statsWeek => 'Last 7 days';
+
+  @override
+  String statsDuration(int hours, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '${hours}h ${minutes}m',
+      zero: '${minutes}m',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsAverage(String duration, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Average: $duration across $count recorded days',
+      one: 'Average: $duration across 1 recorded day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsCoverage =>
+      'Recorded use of distracting apps only. Missing days are not zero.';
 }

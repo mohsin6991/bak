@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'usage/report.dart';
+import 'stats/time_stats.dart';
 import 'brain/brain.dart';
 import 'brain/brain_meter.dart';
 import 'brain/brain_trend.dart';
@@ -335,6 +336,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
     if (tab == 3)
       return [
         heading(labels.progress),
+        TimeStats(book: book),
         BrainMeter(book: book),
         heading(labels.weeklyTitle),
         WeeklyRecapCard(

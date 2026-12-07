@@ -18,3 +18,18 @@ Reference: Smolworks' Brainrot for iPhone ([App Store](https://apps.apple.com/ap
 | Subscription and trial | Not implemented. Match entitlements only after the owner's pricing and product decisions; no purchase or paywall imposed by this branch. |
 
 Use a real iPhone walkthrough to catch anything absent from the listing. For iOS native testing, use a signed device build with the appropriate Apple capabilities. Android enforcement and data behavior require Android device checks; do not claim equivalence from widget tests.
+
+## iPhone reference walkthrough: screen captures
+The owner's captures show a mascot and summary dashboard (time, pickups, focus,
+top apps); active blockers, an add flow, Daily Limit and Bedtime presets and
+saved app lists; a Focus setup panel with duration, target apps and an optional
+strict mode; Stats metric switching, date navigation, daily curves and weekly
+comparisons; plus settings for excluded apps, block screens, challenges,
+notifications, rewards and a typing-animation preference. The captures do not
+show the actual blocked-app interruption or what the strict-mode toggle does.
+
+This branch adds the Stats metric switch, day selection, seven-day bars and
+averages. Focus comes from saved timer history; the Android usage option is
+explicitly limited to recorded distracting-app totals, not device-wide screen
+time. Missing usage records stay distinct from genuine zeroes. Hourly curves,
+pickups, device-wide totals and native iPhone reports are not implemented.

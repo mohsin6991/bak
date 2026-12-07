@@ -879,6 +879,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.'**
   String get welcomeBody;
+
+  /// No description provided for @statsDistracting.
+  ///
+  /// In en, this message translates to:
+  /// **'Distracting time'**
+  String get statsDistracting;
+
+  /// No description provided for @statsFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get statsFocus;
+
+  /// No description provided for @statsNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get statsNotRecorded;
+
+  /// No description provided for @statsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get statsWeek;
+
+  /// No description provided for @statsDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0{{minutes}m} other{{hours}h {minutes}m}}'**
+  String statsDuration(int hours, int minutes);
+
+  /// No description provided for @statsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Average: {duration} across 1 recorded day} other{Average: {duration} across {count} recorded days}}'**
+  String statsAverage(String duration, int count);
+
+  /// No description provided for @statsCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded use of distracting apps only. Missing days are not zero.'**
+  String get statsCoverage;
 }
 
 class _AppLocalizationsDelegate
