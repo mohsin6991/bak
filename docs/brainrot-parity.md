@@ -33,3 +33,13 @@ averages. Focus comes from saved timer history; the Android usage option is
 explicitly limited to recorded distracting-app totals, not device-wide screen
 time. Missing usage records stay distinct from genuine zeroes. Hourly curves,
 pickups, device-wide totals and native iPhone reports are not implemented.
+
+## Blocked-opening reference follow-up
+The final two captures show a system shield that names the unavailable app,
+followed by a separate access-choice screen with 5, 10 or 30 minutes and an
+option to decline. BAK now mirrors those decision steps in its **in-app**
+break entry using its own artwork and wording. Declining or backing out
+does not change the rule. The current Android service still returns the user
+to Home after a matching event; it does not open this screen from another app.
+Native iOS shielding and launching the flow from a system intervention are
+still unimplemented.

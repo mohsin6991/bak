@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
+import 'break_intervention.dart';
 
 /// Lets the user build an opening rule over one or more distracting apps and
 /// shows its live state. A rule can block by an immediate 15-minute timer, a
@@ -131,29 +132,12 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
     'opens': opens,
   };
 
-  Future<void> chooseBreak(AppLocalizations words) async {
-    final duration = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          children: [
-            Text(
-              words.breakTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 6),
-            Text(words.breakPrompt),
-            const SizedBox(height: 8),
-            for (final minutes in [1, 5, 10, 15, 30])
-              ListTile(
-                title: Text(words.breakDuration(minutes)),
-                onTap: () => Navigator.pop(context, minutes),
-              ),
-          ],
-        ),
+  Future<void> chooseBreak() async {
+    final duration = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) =>
+            BreakIntervention(targetLabel: status?['label'] as String?),
       ),
     );
     if (duration != null && mounted) {
@@ -395,7 +379,7 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               (live || savedSched || savedLimit > 0 || savedOpens > 0) &&
               !onBreakNow)
             OutlinedButton(
-              onPressed: busy ? null : () => chooseBreak(words),
+              onPressed: busy ? null : chooseBreak,
               child: Text(words.breakChoose),
             ),
           if (configured)

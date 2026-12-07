@@ -508,17 +508,47 @@ abstract class AppLocalizations {
   /// **'Take a timed break'**
   String get breakChoose;
 
-  /// No description provided for @breakTitle.
+  /// No description provided for @breakStopTitle.
   ///
   /// In en, this message translates to:
-  /// **'Take a moment'**
-  String get breakTitle;
+  /// **'Pause before you open'**
+  String get breakStopTitle;
 
-  /// No description provided for @breakPrompt.
+  /// No description provided for @breakStopTarget.
   ///
   /// In en, this message translates to:
-  /// **'Do you need these apps right now? Pick a short break, or close this panel to keep your rule on. A break never extends a timed rule.'**
-  String get breakPrompt;
+  /// **'Your rule still applies to {apps}. Do you need a short exception?'**
+  String breakStopTarget(String apps);
+
+  /// No description provided for @breakStopGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Your restriction is still in place. Do you need a short exception?'**
+  String get breakStopGeneric;
+
+  /// No description provided for @breakContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Consider a break'**
+  String get breakContinue;
+
+  /// No description provided for @breakPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'How much time would help?'**
+  String get breakPickTime;
+
+  /// No description provided for @breakTimeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose temporary access for the apps in this rule. It won’t extend a timed rule.'**
+  String get breakTimeExplain;
+
+  /// No description provided for @breakStayFocused.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my rule on'**
+  String get breakStayFocused;
 
   /// No description provided for @breakDuration.
   ///

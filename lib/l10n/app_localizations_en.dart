@@ -223,11 +223,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get breakChoose => 'Take a timed break';
 
   @override
-  String get breakTitle => 'Take a moment';
+  String get breakStopTitle => 'Pause before you open';
 
   @override
-  String get breakPrompt =>
-      'Do you need these apps right now? Pick a short break, or close this panel to keep your rule on. A break never extends a timed rule.';
+  String breakStopTarget(String apps) {
+    return 'Your rule still applies to $apps. Do you need a short exception?';
+  }
+
+  @override
+  String get breakStopGeneric =>
+      'Your restriction is still in place. Do you need a short exception?';
+
+  @override
+  String get breakContinue => 'Consider a break';
+
+  @override
+  String get breakPickTime => 'How much time would help?';
+
+  @override
+  String get breakTimeExplain =>
+      'Choose temporary access for the apps in this rule. It won’t extend a timed rule.';
+
+  @override
+  String get breakStayFocused => 'Keep my rule on';
 
   @override
   String breakDuration(int minutes) {
