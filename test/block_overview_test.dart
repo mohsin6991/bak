@@ -4,8 +4,10 @@ import 'package:bak/rules/opening_rule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> tapVisible(WidgetTester tester, String label) async {
-  final target = find.text(label);
+Future<void> tapVisible(WidgetTester tester, String label) =>
+    tapTarget(tester, find.text(label));
+
+Future<void> tapTarget(WidgetTester tester, Finder target) async {
   await Scrollable.ensureVisible(tester.element(target), alignment: 0.4);
   await tester.pumpAndSettle();
   await tester.tap(target);
@@ -14,14 +16,17 @@ Future<void> tapVisible(WidgetTester tester, String label) async {
 
 void main() {
   testWidgets(
-    'Block tab: Bedtime saves only selected apps and confirms replacement',
+    'Block tab: Bedtime and Daily Limit can use different apps and coexist',
     (tester) async {
       final status = <String, dynamic>{
         'connected': true,
         'hasUsageAccess': true,
         'targets': <String>[],
       };
+      final presets = <String, Map<String, dynamic>>{};
+      status['presets'] = presets;
       final saves = <Map<Object?, Object?>>[];
+      final breaks = <Map<Object?, Object?>>[];
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(OpeningRule.channel, (call) async {
         switch (call.method) {
@@ -36,8 +41,18 @@ void main() {
           case 'schedule':
             final args = call.arguments as Map<Object?, Object?>;
             saves.add(args);
-            status.addAll(Map<String, dynamic>.from(args));
-            status['label'] = 'Video';
+            final targets = args['targets'] as List;
+            presets[args['slot'] as String] = Map<String, dynamic>.from(args)
+              ..['label'] = targets.contains('app.a') ? 'Video' : 'Games';
+            return null;
+          case 'break':
+            final args = call.arguments as Map<Object?, Object?>;
+            breaks.add(args);
+            presets[args['slot']]!['allow'] =
+                DateTime.now().millisecondsSinceEpoch + 600000;
+            return null;
+          case 'end':
+            presets.remove(call.arguments['slot']);
             return null;
         }
         throw StateError(call.method);
@@ -54,7 +69,7 @@ void main() {
       await tester.pumpWidget(BakApp(book: book));
       await tester.pumpAndSettle();
       await tapVisible(tester, 'Block');
-      expect(find.text('Current rule'), findsOneWidget);
+      expect(find.text('Saved rules'), findsOneWidget);
       await tapVisible(tester, 'Bedtime');
       expect(saves, isEmpty);
       final save = find.widgetWithText(FilledButton, 'Save rule');
@@ -78,6 +93,7 @@ void main() {
       await tapVisible(tester, 'Save rule');
       expect(saves.single, {
         'targets': ['app.a'],
+        'slot': 'bedtime',
         'sched': true,
         'days': 0,
         'from': 22 * 60,
@@ -85,23 +101,75 @@ void main() {
         'limit': 0,
         'opens': 0,
       });
-      expect(find.textContaining('Video · Scheduled block'), findsOneWidget);
+      final bedtimeCard = find.byKey(const ValueKey('rule-bedtime'));
+      final dailyCard = find.byKey(const ValueKey('rule-daily'));
+      expect(
+        find.descendant(of: bedtimeCard, matching: find.text('Video')),
+        findsOneWidget,
+      );
 
+      // Launch the preset, not the identically titled saved-rule card.
       await tapVisible(tester, 'Daily Limit');
+      expect(
+        tester
+            .widget<CheckboxListTile>(
+              find.widgetWithText(CheckboxListTile, 'Video'),
+            )
+            .value,
+        isFalse,
+      );
+      await tapVisible(tester, 'Games');
       await tester.scrollUntilVisible(
         save,
         180,
         scrollable: find.byType(Scrollable).last,
       );
       await tapVisible(tester, 'Save rule');
-      expect(find.text('Replace the current rule?'), findsOneWidget);
-      await tapVisible(tester, 'Cancel');
-      expect(saves, hasLength(1));
-      await tapVisible(tester, 'Save rule');
-      await tapVisible(tester, 'Replace rule');
+      expect(saves, hasLength(2));
+      expect(saves.last['slot'], 'daily');
+      expect(saves.last['targets'], ['app.b']);
       expect(saves.last['limit'], 30);
       expect(saves.last['sched'], false);
-      expect(find.textContaining('Video · Daily limit active'), findsOneWidget);
+      expect(
+        find.descendant(of: dailyCard, matching: find.text('Games')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: bedtimeCard, matching: find.text('Video')),
+        findsOneWidget,
+      );
+
+      final breakButton = find.descendant(
+        of: bedtimeCard,
+        matching: find.text('Take a timed break'),
+      );
+      await tapTarget(tester, breakButton);
+      await tapVisible(tester, 'Consider a break');
+      await tapVisible(tester, '10 minutes');
+      expect(breaks.single, {'slot': 'bedtime', 'minutes': 10});
+      expect(presets['daily']?['allow'], isNull);
+
+      await tapTarget(tester, find.widgetWithText(ListTile, 'Edit Daily Limit'));
+      await tester.scrollUntilVisible(
+        save,
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tapVisible(tester, 'Save rule');
+      expect(find.text('Replace this rule?'), findsOneWidget);
+      await tapVisible(tester, 'Cancel');
+      expect(saves, hasLength(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tapTarget(
+        tester,
+        find.descendant(
+          of: bedtimeCard,
+          matching: find.text('End restriction'),
+        ),
+      );
+      expect(bedtimeCard, findsNothing);
+      expect(dailyCard, findsOneWidget);
     },
   );
 

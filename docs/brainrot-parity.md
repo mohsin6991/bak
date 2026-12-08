@@ -65,7 +65,28 @@ both cold and warm physical Android devices. This is not iPhone shielding.
 The **Block** tab shows the current rule, access/permission warnings and break
 controls. Choose **Block now** for 15 minutes, **Daily Limit** for a per-app
 daily budget, **Bedtime** (defaults to 10 p.m.–7 a.m.), or **Custom rule** for
-combined conditions. The user confirms replacement of an existing rule; BAK
-still runs one rule over one app list. Presets do not save until the user
+combined conditions. The user confirms replacement within the same rule type only. Presets do not save until the user
 reviews the app selection and confirms. For an overnight schedule, selected
 days refer to the evening on which the window begins.
+
+
+## Android: concurrent Daily Limit and Bedtime
+
+Daily Limit and Bedtime retain their own apps, settings, and manual breaks.
+A general rule (Block now or Custom) can coexist with both. Opening a target
+redirects to Home if any unpaused rule for that app applies. Taking a manual
+break on one card does not pause the other rules. A break from the automatic
+pause screen gives temporary access to the triggering app only, including
+when both presets cover it. Each rule's timer still ends at its original time.
+Existing single-condition daily limits and schedules move to the matching
+preset on upgrade; combinations stay under Custom.
+
+To run the Android rule logic check on a JVM (no phone required), from the
+repository root with Kotlin, Java and an Android SDK platform installed:
+
+```sh
+sdk_jar="$ANDROID_HOME/platforms/android-36/android.jar"
+kotlinc android/app/src/main/kotlin/com/example/bak/OpeningRules.kt \
+  tool/check_opening_rules.kt -cp "$sdk_jar" -include-runtime -d /tmp/bak-rules.jar
+java -cp "/tmp/bak-rules.jar:$sdk_jar" com.example.bak.Check_opening_rulesKt
+```

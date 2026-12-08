@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import 'opening_rule.dart';
 
-/// Read-only snapshot of the current opening rule for the Activity tab: which
+/// Read-only snapshot of the saved opening rules for the Activity tab: which
 /// apps are covered and by what (immediate timer, schedule, daily time limit,
 /// open cap), plus a warning when the accessibility service is off. Reads the
 /// same native status the editor writes; it never changes the rule.
@@ -49,13 +48,15 @@ class _RuleSummaryState extends State<RuleSummary> with WidgetsBindingObserver {
       setState(() => status = data);
       expiry?.cancel();
       final now = DateTime.now().millisecondsSinceEpoch;
-      final times = [data?['until'], data?['allow']]
-          .whereType<int>()
-          .where((value) => value > now)
-          .toList()
-        ..sort();
-      if (times.isNotEmpty)
+      final times = [
+        for (final setup in visibleRuleSlots) ...[
+          ruleAt(data, setup)['until'],
+          ruleAt(data, setup)['allow'],
+        ],
+      ].whereType<int>().where((value) => value > now).toList()..sort();
+      if (times.isNotEmpty) {
         expiry = Timer(Duration(milliseconds: times.first - now + 1), refresh);
+      }
     } on Exception {
       // Leave the last known summary in place on a transient failure.
     }
@@ -75,12 +76,11 @@ class _RuleSummaryState extends State<RuleSummary> with WidgetsBindingObserver {
     if (!OpeningRule.supported) return Text(words.ruleUnsupported);
     if (status == null) return Text(words.checking);
     final now = DateTime.now().millisecondsSinceEpoch;
-    final targets = (status?['targets'] as List?) ?? const [];
-    if (targets.isEmpty) return Text(words.ruleNone);
-    final until = status?['until'] as int? ?? 0;
-    final sched = status?['sched'] == true;
-    final limit = status?['limit'] as int? ?? 0;
-    final opens = status?['opens'] as int? ?? 0;
+    final rules = visibleRuleSlots
+        .map((setup) => ruleAt(status, setup))
+        .where((rule) => ruleIsSaved(rule, now))
+        .toList();
+    if (rules.isEmpty) return Text(words.ruleNone);
     final connected = status?['connected'] == true;
     String minutes(int value) =>
         TimeOfDay(hour: value ~/ 60, minute: value % 60).format(context);
@@ -88,18 +88,26 @@ class _RuleSummaryState extends State<RuleSummary> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${status?["label"]}',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        if (until > now) Text('· ${words.ruleImmediate}', style: muted),
-        if (sched)
+        for (final rule in rules) ...[
           Text(
-            '· ${words.ruleScheduleLine(_daysLabel(status?["days"] as int? ?? 0, words), minutes(status?["from"] as int? ?? 0), minutes(status?["to"] as int? ?? 0))}',
-            style: muted,
+            rule['label'] as String? ?? '',
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-        if (limit > 0) Text('· ${words.limitValue(limit)}', style: muted),
-        if (opens > 0) Text('· ${words.opensValue(opens)}', style: muted),
+          if ((rule['until'] as int? ?? 0) > now)
+            Text('· ${words.ruleImmediate}', style: muted),
+          if (rule['sched'] == true)
+            Text(
+              '· ${words.ruleScheduleLine(_daysLabel(rule["days"] as int? ?? 0, words), minutes(rule["from"] as int? ?? 0), minutes(rule["to"] as int? ?? 0))}',
+              style: muted,
+            ),
+          if ((rule['limit'] as int? ?? 0) > 0)
+            Text('· ${words.limitValue(rule["limit"] as int)}', style: muted),
+          if ((rule['opens'] as int? ?? 0) > 0)
+            Text('· ${words.opensValue(rule["opens"] as int)}', style: muted),
+        ],
+        if (status?['hasUsageAccess'] == false &&
+            rules.any((rule) => (rule['limit'] as int? ?? 0) > 0))
+          Text(words.blockNeedsUsage),
         if (!connected)
           Text(
             words.ruleServiceOff,

@@ -7,6 +7,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.PowerManager
@@ -49,14 +50,6 @@ internal fun Context.hasUsageAccess(): Boolean {
     val ops = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     return ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName) ==
         AppOpsManager.MODE_ALLOWED
-}
-
-// A selected day is the day the block begins, including overnight blocks.
-internal fun inRuleWindow(minute: Int, dow: Int, days: Int, from: Int, to: Int): Boolean {
-    if (from == to) return false
-    val inWindow = if (from < to) minute in from until to else minute >= from || minute < to
-    val startDay = if (from > to && minute < to) (dow + 6) % 7 else dow
-    return inWindow && (days == 0 || (days and (1 shl startDay)) != 0)
 }
 
 // Foreground milliseconds per distracting package so far today, or null when
@@ -166,7 +159,7 @@ internal fun Context.isGuardEnabled(): Boolean {
 class OpeningGuard : AccessibilityService() {
     companion object { var connected: OpeningGuard? = null
         private set }
-    private val prefs get() = getSharedPreferences("opening", MODE_PRIVATE)
+    private val stores by lazy { ruleStores() }
     private var lastCount = 0L
     private var lastPrompt: Long? = null
     private val ui get() = getSharedPreferences("intervention_options", MODE_PRIVATE)
@@ -184,7 +177,7 @@ class OpeningGuard : AccessibilityService() {
     internal fun takePrompt(): Map<String, String>? {
         val request = pending ?: return null
         if (!hasAutoPrompt() || request.delivered || !request.isValid(25000L) ||
-            request.app !in targets()
+            matchingRules(stores.values, request.app, System.currentTimeMillis()).isEmpty()
         ) return null
         request.delivered = true
         return mapOf("ticket" to request.id, "label" to request.label)
@@ -193,14 +186,19 @@ class OpeningGuard : AccessibilityService() {
     internal fun acceptPrompt(ticket: String, minutes: Int) {
         val request = checkNotNull(pending)
         check(hasAutoPrompt() && request.id == ticket && request.delivered &&
-            request.isValid(180000L) && request.app in targets())
+            request.isValid(180000L) && request.app in eligibleApps())
         val now = System.currentTimeMillis()
-        val ruleEnd = prefs.getLong("until", 0)
-        val next = now + minutes * 60000L
-        // Keep this exception scoped to the app that triggered the pause.
-        prefs.edit().putString("appAllowTarget", request.app)
-            .putLong("appAllowUntil", if (ruleEnd > now) minOf(next, ruleEnd) else next)
-            .apply()
+        check(matchingRules(stores.values, request.app, now).isNotEmpty())
+        // A prompt is for a single app, even when two rules cover it.
+        // A rule-wide break from the Block tab is handled separately.
+        stores.values.filter { request.app in it.ruleTargets() }.forEach { rule ->
+            val until = rule.getLong("until", 0)
+            if (until == 0L || until > now) {
+                val key = "appAllow/${request.app}"
+                val end = ruleBreakEnd(now, minutes, until)
+                rule.edit().putLong(key, maxOf(end, rule.getLong(key, 0))).apply()
+            }
+        }
         pending = null
     }
 
@@ -236,7 +234,7 @@ class OpeningGuard : AccessibilityService() {
             SystemClock.elapsedRealtime() - createdAt in 0L..maxAge
     }
 
-    private fun targets(): Set<String> = prefs.getStringSet("targets", emptySet()) ?: emptySet()
+    private fun targets(): Set<String> = stores.values.flatMap { it.ruleTargets() }.toSet()
 
     fun configure() {
         val info = serviceInfo ?: return
@@ -251,7 +249,7 @@ class OpeningGuard : AccessibilityService() {
     // Whether a saved schedule window covers the moment. A window may wrap past
     // midnight (from > to). days is a 7-bit mask with bit 0 = Sunday .. bit 6 =
     // Saturday (0 means every day), matching the Dart editor.
-    private fun scheduleActive(cal: java.util.Calendar): Boolean {
+    private fun scheduleActive(prefs: SharedPreferences, cal: java.util.Calendar): Boolean {
         if (!prefs.getBoolean("sched", false)) return false
         val from = prefs.getInt("from", 0)
         val to = prefs.getInt("to", 0)
@@ -266,36 +264,36 @@ class OpeningGuard : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg !in targets() || pkg !in eligibleApps()) return
         val now = System.currentTimeMillis()
-        if (now < prefs.getLong("allow", 0) ||
-            (pkg == prefs.getString("appAllowTarget", null) &&
-                now < prefs.getLong("appAllowUntil", 0))
-        ) return
-
-        val immediate = now < prefs.getLong("until", 0)
-        val scheduled = scheduleActive(java.util.Calendar.getInstance())
-        val limit = prefs.getInt("limit", 0)
-        val overLimit = limit > 0 && (foregroundMinutesToday(pkg) ?: 0) >= limit
-
-        // Unlock allowance: count genuine opens (debounced to one per 1.5s) and
-        // block once the day's quota is spent.
-        val opens = prefs.getInt("opens", 0)
-        var overOpens = false
-        if (opens > 0) {
-            val today = dayKey()
-            if (prefs.getString("openDay", null) != today) prefs.edit().putString("openDay", today).putInt("openCount", 0).apply()
-            if (now - lastCount > 1500) {
-                lastCount = now
-                prefs.edit().putInt("openCount", prefs.getInt("openCount", 0) + 1).apply()
-            }
-            overOpens = prefs.getInt("openCount", 0) > opens
-        }
-
-        if (!(immediate || scheduled || overLimit || overOpens)) return
+        val usage by lazy { foregroundMinutesToday(pkg) }
+        val calendar = java.util.Calendar.getInstance()
+        val blocking = blockingRules(
+            matchingRules(stores.values, pkg, now), now,
+            { scheduleActive(it, calendar) },
+            { usage },
+            { overOpenCap(it, now) },
+        )
+        if (blocking.isEmpty()) return
         if (performGlobalAction(GLOBAL_ACTION_HOME)) {
-            prefs.edit().putLong("last", now).apply()
-            Toast.makeText(this, "BAK returned you home. Manage this rule in BAK.", Toast.LENGTH_SHORT).show()
+            blocking.forEach { it.edit().putLong("last", now).apply() }
+            Toast.makeText(this, "BAK returned you home. Manage your rules in BAK.", Toast.LENGTH_SHORT).show()
             offerPrompt(pkg)
         }
+    }
+
+    // Only the general slot has an open cap. Preserve its existing daily count
+    // and debounce behavior while the preset slots evaluate independently.
+    private fun overOpenCap(prefs: SharedPreferences, now: Long): Boolean {
+        val opens = prefs.getInt("opens", 0)
+        if (opens <= 0) return false
+        val today = dayKey()
+        if (prefs.getString("openDay", null) != today) {
+            prefs.edit().putString("openDay", today).putInt("openCount", 0).apply()
+        }
+        if (now - lastCount > 1500) {
+            lastCount = now
+            prefs.edit().putInt("openCount", prefs.getInt("openCount", 0) + 1).apply()
+        }
+        return prefs.getInt("openCount", 0) > opens
     }
 
     private fun dayKey(): String {

@@ -541,7 +541,7 @@ abstract class AppLocalizations {
   /// No description provided for @breakTimeExplain.
   ///
   /// In en, this message translates to:
-  /// **'Choose temporary access for the apps in this rule. It won’t extend a timed rule.'**
+  /// **'Pause this rule for its apps. Other rules still apply.'**
   String get breakTimeExplain;
 
   /// No description provided for @breakStayFocused.
@@ -553,7 +553,7 @@ abstract class AppLocalizations {
   /// No description provided for @breakTimeSingle.
   ///
   /// In en, this message translates to:
-  /// **'Choose temporary access for this app only. It won’t extend a timed rule.'**
+  /// **'Allow this app only. Other apps stay blocked, and timed rules still end as scheduled.'**
   String get breakTimeSingle;
 
   /// No description provided for @breakGranted.
@@ -835,14 +835,32 @@ abstract class AppLocalizations {
   /// No description provided for @blockCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Current rule'**
+  /// **'Saved rules'**
   String get blockCurrent;
 
-  /// No description provided for @blockSingle.
+  /// No description provided for @blockTogether.
   ///
   /// In en, this message translates to:
-  /// **'BAK runs one rule at a time.'**
-  String get blockSingle;
+  /// **'Daily Limit and Bedtime can run together, with different apps in each.'**
+  String get blockTogether;
+
+  /// No description provided for @blockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved rule} other{{count} saved rules}}'**
+  String blockCount(int count);
+
+  /// No description provided for @blockEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {rule}'**
+  String blockEdit(String rule);
+
+  /// No description provided for @blockReplaceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes only this rule. Your other rules stay on.'**
+  String get blockReplaceOnly;
 
   /// No description provided for @blockInstant.
   ///
@@ -895,7 +913,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockReplace.
   ///
   /// In en, this message translates to:
-  /// **'Replace the current rule?'**
+  /// **'Replace this rule?'**
   String get blockReplace;
 
   /// No description provided for @blockReplaceAction.

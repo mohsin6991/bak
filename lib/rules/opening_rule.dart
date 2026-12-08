@@ -12,6 +12,29 @@ import 'break_intervention.dart';
 /// service; this widget only configures it over a method channel.
 enum RuleSetup { custom, instant, daily, bedtime }
 
+extension RuleSetupSlot on RuleSetup {
+  String get slot => switch (this) {
+    RuleSetup.daily => 'daily',
+    RuleSetup.bedtime => 'bedtime',
+    _ => 'general',
+  };
+}
+
+const visibleRuleSlots = [RuleSetup.custom, RuleSetup.daily, RuleSetup.bedtime];
+
+Map<String, dynamic> ruleAt(Map<String, dynamic>? status, RuleSetup setup) {
+  if (setup.slot == 'general') return status ?? const {};
+  final entry = (status?['presets'] as Map?)?[setup.slot] as Map?;
+  return entry?.cast<String, dynamic>() ?? const {};
+}
+
+bool ruleIsSaved(Map<String, dynamic> rule, int now) =>
+    (rule['targets'] as List?)?.isNotEmpty == true &&
+    ((rule['until'] as int? ?? 0) > now ||
+        rule['sched'] == true ||
+        (rule['limit'] as int? ?? 0) > 0 ||
+        (rule['opens'] as int? ?? 0) > 0);
+
 class OpeningRule extends StatefulWidget {
   const OpeningRule({
     super.key,
@@ -93,14 +116,18 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
         // existing rule opens ready to edit without clobbering later edits.
         if (!seeded) {
           seeded = true;
-          final saved = (data['targets'] as List?)?.cast<String>() ?? const [];
+          final rule = ruleAt(data, widget.setup);
+          final saved = (rule['targets'] as List?)?.cast<String>() ?? const [];
           selected = saved.toSet();
-          scheduleOn = data['sched'] == true;
-          daysMask = data['days'] as int? ?? 0;
-          fromMin = data['from'] as int? ?? fromMin;
-          toMin = data['to'] as int? ?? toMin;
-          limit = data['limit'] as int? ?? 0;
-          opens = data['opens'] as int? ?? 0;
+          scheduleOn = rule['sched'] == true;
+          daysMask = rule['days'] as int? ?? 0;
+          final savedWindow = scheduleOn && rule['from'] != rule['to'];
+          if (savedWindow) {
+            fromMin = rule['from'] as int? ?? fromMin;
+            toMin = rule['to'] as int? ?? toMin;
+          }
+          limit = rule['limit'] as int? ?? 0;
+          opens = rule['opens'] as int? ?? 0;
           switch (widget.setup) {
             case RuleSetup.custom:
             case RuleSetup.instant:
@@ -110,9 +137,6 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               limit = [15, 30, 60, 120].contains(limit) ? limit : 30;
               opens = 0;
             case RuleSetup.bedtime:
-              daysMask = 0;
-              fromMin = 22 * 60;
-              toMin = 7 * 60;
               scheduleOn = true;
               limit = 0;
               opens = 0;
@@ -126,8 +150,10 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
       expiry?.cancel();
       final now = DateTime.now().millisecondsSinceEpoch;
       final times = [
-        data['until'],
-        data['allow'],
+        for (final setup in visibleRuleSlots) ...[
+          ruleAt(data, setup)['until'],
+          ruleAt(data, setup)['allow'],
+        ],
       ].whereType<int>().where((value) => value > now).toList()..sort();
       if (times.isNotEmpty) {
         expiry = Timer(Duration(milliseconds: times.first - now + 1), refresh);
@@ -165,16 +191,18 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
     'opens': opens,
   };
 
-  Future<void> chooseBreak() async {
+  Future<void> chooseBreak([RuleSetup? setup]) async {
+    final selectedSetup = setup ?? widget.setup;
     final duration = await Navigator.of(context).push<int>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            BreakIntervention(targetLabel: status?['label'] as String?),
+        builder: (_) => BreakIntervention(
+          targetLabel: ruleAt(status, selectedSetup)['label'] as String?,
+        ),
       ),
     );
     if (duration != null && mounted) {
-      await action('break', {'minutes': duration});
+      await action('break', {'minutes': duration, 'slot': selectedSetup.slot});
     }
   }
 
@@ -225,14 +253,17 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
   }
 
   Future<void> saveSetup(bool instant) async {
-    final configured = (status?['targets'] as List?)?.isNotEmpty == true;
+    final configured = ruleIsSaved(
+      ruleAt(status, widget.setup),
+      DateTime.now().millisecondsSinceEpoch,
+    );
     if (widget.closeOnSave && configured) {
       final words = AppLocalizations.of(context)!;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(words.blockReplace),
-          content: Text(words.blockSingle),
+          content: Text(words.blockReplaceOnly),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -248,8 +279,11 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
       if (confirmed != true || !mounted) return;
     }
     await (instant
-        ? action('start', {'targets': selected.toList()})
-        : action('schedule', config));
+        ? action('start', {
+            'targets': selected.toList(),
+            'slot': widget.setup.slot,
+          })
+        : action('schedule', {...config, 'slot': widget.setup.slot}));
   }
 
   String scheduleDays(int mask, AppLocalizations words) {
@@ -263,15 +297,94 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
 
   Widget setupCard(RuleSetup setup, IconData icon, String description) {
     final words = AppLocalizations.of(context)!;
+    final title = setupTitle(words, setup);
+    final isSaved =
+        setup != RuleSetup.instant &&
+        ruleIsSaved(
+          ruleAt(status, setup),
+          DateTime.now().millisecondsSinceEpoch,
+        ) &&
+        (ruleAt(status, setup)['until'] as int? ?? 0) == 0;
     return Card(
       margin: const EdgeInsets.only(top: 8),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         leading: Icon(icon),
-        title: Text(setupTitle(words, setup)),
+        title: Text(isSaved ? words.blockEdit(title) : title),
         subtitle: Text(description),
         trailing: const Icon(Icons.chevron_right),
         onTap: status == null || busy ? null : () => openEditor(setup),
+      ),
+    );
+  }
+
+  Widget savedCard(RuleSetup setup, Map<String, dynamic> rule, int now) {
+    final words = AppLocalizations.of(context)!;
+    final connected = status?['connected'] == true;
+    final usageOff = status?['hasUsageAccess'] == false;
+    final timerEnd = rule['until'] as int? ?? 0;
+    final breakEnd = rule['allow'] as int? ?? 0;
+    final scheduled = rule['sched'] == true;
+    final limit = rule['limit'] as int? ?? 0;
+    final cap = rule['opens'] as int? ?? 0;
+    final title = setupTitle(words, timerEnd > now ? RuleSetup.instant : setup);
+    String wallClock(int value) => TimeOfDay.fromDateTime(
+      DateTime.fromMillisecondsSinceEpoch(value),
+    ).format(context);
+    return Card(
+      key: ValueKey('rule-${setup.slot}'),
+      margin: const EdgeInsets.only(top: 8),
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Text(rule['label'] as String? ?? ''),
+            if (timerEnd > now) Text('${words.armed} · ${wallClock(timerEnd)}'),
+            if (scheduled)
+              Text(
+                words.ruleScheduleLine(
+                  scheduleDays(rule['days'] as int? ?? 0, words),
+                  minutesLabel(rule['from'] as int? ?? 0),
+                  minutesLabel(rule['to'] as int? ?? 0),
+                ),
+              ),
+            if (limit > 0) Text(words.limitValue(limit)),
+            if (cap > 0) Text(words.opensValue(cap)),
+            if (breakEnd > now) Text('${words.onBreak} ${wallClock(breakEnd)}'),
+            if (limit > 0 && usageOff) ...[
+              Text(words.blockNeedsUsage),
+              TextButton(
+                onPressed: busy ? null : () => action('usageSettings'),
+                child: Text(words.usageSettings),
+              ),
+            ],
+            Wrap(
+              spacing: 8,
+              children: [
+                if (connected &&
+                    !problem &&
+                    breakEnd <= now &&
+                    (timerEnd > now ||
+                        scheduled ||
+                        (limit > 0 && !usageOff) ||
+                        cap > 0))
+                  TextButton(
+                    onPressed: busy ? null : () => chooseBreak(setup),
+                    child: Text(words.breakChoose),
+                  ),
+                TextButton(
+                  onPressed: busy || problem
+                      ? null
+                      : () => action('end', {'slot': setup.slot}),
+                  child: Text(words.endRule),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -280,19 +393,20 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final words = AppLocalizations.of(context)!;
     final now = DateTime.now().millisecondsSinceEpoch;
-    final until = status?['until'] as int? ?? 0;
-    final allow = status?['allow'] as int? ?? 0;
-    final targets = (status?['targets'] as List?) ?? const [];
+    final rule = ruleAt(status, widget.setup);
+    final savedSlots = visibleRuleSlots
+        .where((setup) => ruleIsSaved(ruleAt(status, setup), now))
+        .toList();
+    final until = rule['until'] as int? ?? 0;
+    final allow = rule['allow'] as int? ?? 0;
     final live = until > now;
     final onBreakNow = allow > now;
     final connected = status?['connected'] == true;
-    final savedSched = status?['sched'] == true;
-    final savedLimit = status?['limit'] as int? ?? 0;
-    final savedOpens = status?['opens'] as int? ?? 0;
+    final savedSched = rule['sched'] == true;
+    final savedLimit = rule['limit'] as int? ?? 0;
+    final savedOpens = rule['opens'] as int? ?? 0;
     final usageOff = status?['hasUsageAccess'] == false;
-    final configured =
-        targets.isNotEmpty &&
-        (live || savedSched || savedLimit > 0 || savedOpens > 0);
+    final configured = ruleIsSaved(rule, now);
     String time(int value) => TimeOfDay.fromDateTime(
       DateTime.fromMillisecondsSinceEpoch(value),
     ).format(context);
@@ -302,19 +416,21 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
         ? words.ruleError
         : status == null
         ? words.checking
+        : widget.edit != null && savedSlots.isNotEmpty
+        ? words.blockCount(savedSlots.length)
         : !configured
         ? words.noRule
         : !connected
-        ? '${status?["label"]} · ${words.disconnected}'
+        ? '${rule["label"]} · ${words.disconnected}'
         : onBreakNow
-        ? '${status?["label"]} · ${words.onBreak} · ${time(allow)}'
+        ? '${rule["label"]} · ${words.onBreak} · ${time(allow)}'
         : live
-        ? '${status?["label"]} · ${words.armed} · ${time(until)}'
+        ? '${rule["label"]} · ${words.armed} · ${time(until)}'
         : savedSched
-        ? '${status?["label"]} · ${words.ruleScheduled}'
+        ? '${rule["label"]} · ${words.ruleScheduled}'
         : savedLimit > 0
-        ? '${status?["label"]} · ${usageOff ? words.usageRequired : words.ruleLimited}'
-        : '${status?["label"]} · ${words.ruleConfigured}';
+        ? '${rule["label"]} · ${usageOff ? words.usageRequired : words.ruleLimited}'
+        : '${rule["label"]} · ${words.ruleConfigured}';
 
     final validSchedule = !scheduleOn || fromMin != toMin;
     final ready = connected && selected.isNotEmpty && !busy && !problem;
@@ -331,66 +447,19 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
         connected && apps.isNotEmpty && (widget.closeOnSave || !live);
     if (widget.overview) {
       if (!OpeningRule.supported) return Text(words.ruleUnsupported);
-      final scheme = Theme.of(context).colorScheme;
-      final qualifier = <String>[
-        if (live && connected && !onBreakNow) words.ruleImmediate,
-        if (savedSched)
-          words.ruleScheduleLine(
-            scheduleDays(status?['days'] as int? ?? 0, words),
-            minutesLabel(status?['from'] as int? ?? 0),
-            minutesLabel(status?['to'] as int? ?? 0),
-          ),
-        if (savedLimit > 0) words.limitValue(savedLimit),
-        if (savedOpens > 0) words.opensValue(savedOpens),
-      ];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    words.blockCurrent,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(label),
-                  if (configured && qualifier.isNotEmpty)
-                    Text(qualifier.join(' · ')),
-                  if (configured && !connected) Text(words.ruleServiceOff),
-                  if (savedLimit > 0 && usageOff) ...[
-                    Text(words.blockNeedsUsage),
-                    TextButton(
-                      onPressed: busy ? null : () => action('usageSettings'),
-                      child: Text(words.usageSettings),
-                    ),
-                  ],
-                  if (connected &&
-                      (live ||
-                          savedSched ||
-                          (savedLimit > 0 && !usageOff) ||
-                          savedOpens > 0) &&
-                      !onBreakNow)
-                    TextButton(
-                      onPressed: busy ? null : chooseBreak,
-                      child: Text(words.breakChoose),
-                    ),
-                  if (configured)
-                    TextButton(
-                      onPressed: busy ? null : () => action('end'),
-                      child: Text(words.endRule),
-                    ),
-                ],
-              ),
-            ),
+          Text(
+            words.blockCurrent,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
+          if (status == null && !problem) Text(words.checking),
+          if (status != null && savedSlots.isEmpty && !problem)
+            Text(words.noRule),
+          for (final setup in savedSlots)
+            savedCard(setup, ruleAt(status, setup), now),
+          if (savedSlots.isNotEmpty && !connected) Text(words.ruleServiceOff),
           if (problem) TextButton(onPressed: refresh, child: Text(words.retry)),
           if (!connected && status != null) ...[
             const SizedBox(height: 8),
@@ -401,7 +470,7 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
             ),
           ],
           const SizedBox(height: 12),
-          Text(words.blockSingle),
+          Text(words.blockTogether),
           setupCard(
             RuleSetup.instant,
             Icons.bolt_rounded,
@@ -445,7 +514,7 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
         ),
         if (widget.edit != null) ...[
           FilledButton(onPressed: widget.edit, child: Text(words.manageRules)),
-          if (configured && !connected)
+          if (savedSlots.isNotEmpty && !connected)
             Text(
               words.ruleServiceOff,
               textAlign: TextAlign.center,
@@ -624,8 +693,8 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               onPressed: busy ? null : () => action('end'),
               child: Text(words.endRule),
             ),
-          if ((status?['last'] ?? 0) > 0)
-            Text('${words.lastRedirect} ${time(status!["last"])}'),
+          if ((rule['last'] as int? ?? 0) > 0)
+            Text('${words.lastRedirect} ${time(rule["last"] as int)}'),
         ],
       ],
     );

@@ -242,14 +242,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get breakTimeExplain =>
-      'Choose temporary access for the apps in this rule. It won’t extend a timed rule.';
+      'Pause this rule for its apps. Other rules still apply.';
 
   @override
   String get breakStayFocused => 'Keep my rule on';
 
   @override
   String get breakTimeSingle =>
-      'Choose temporary access for this app only. It won’t extend a timed rule.';
+      'Allow this app only. Other apps stay blocked, and timed rules still end as scheduled.';
 
   @override
   String get breakGranted =>
@@ -437,10 +437,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Accessibility service is off — the rule isn\'t enforcing.';
 
   @override
-  String get blockCurrent => 'Current rule';
+  String get blockCurrent => 'Saved rules';
 
   @override
-  String get blockSingle => 'BAK runs one rule at a time.';
+  String get blockTogether =>
+      'Daily Limit and Bedtime can run together, with different apps in each.';
+
+  @override
+  String blockCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved rules',
+      one: '1 saved rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String blockEdit(String rule) {
+    return 'Edit $rule';
+  }
+
+  @override
+  String get blockReplaceOnly =>
+      'This changes only this rule. Your other rules stay on.';
 
   @override
   String get blockInstant => 'Block now';
@@ -469,7 +490,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set a schedule, a usage limit or a cap on opens.';
 
   @override
-  String get blockReplace => 'Replace the current rule?';
+  String get blockReplace => 'Replace this rule?';
 
   @override
   String get blockReplaceAction => 'Replace rule';

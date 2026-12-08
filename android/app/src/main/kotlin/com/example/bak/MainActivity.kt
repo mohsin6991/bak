@@ -37,7 +37,6 @@ class MainActivity : FlutterActivity() {
         val rules = MethodChannel(messenger, "bak/rules")
         ruleChannel = rules
         rules.setMethodCallHandler { call, result ->
-            val prefs = getSharedPreferences("opening", MODE_PRIVATE)
             val now = System.currentTimeMillis()
             // Chosen apps come as a list; accept a lone "target" for safety.
             fun targetList(): List<String> =
@@ -45,6 +44,9 @@ class MainActivity : FlutterActivity() {
                     ?: call.argument<String>("target")?.let { listOf(it) }
                     ?: emptyList()
             try {
+                val stores = ruleStores()
+                val slot = RuleSlot.parse(call.argument<String>("slot"))
+                val prefs = stores.getValue(slot)
                 when(call.method) {
                     "apps" -> result.success(eligibleApps())
                     "takePrompt" -> result.success(OpeningGuard.connected?.takePrompt())
@@ -58,23 +60,20 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "appUsage" -> result.success(foregroundMinutesTodayAll()?.filterKeys { it in eligibleApps() })
-                    "status" -> result.success(mapOf(
+                    "status" -> result.success(stores.getValue(RuleSlot.GENERAL).ruleStatus() + mapOf(
                         "connected" to (OpeningGuard.connected != null),
                         "hasUsageAccess" to hasUsageAccess(),
                         "autoPrompt" to (OpeningGuard.connected?.hasAutoPrompt() == true),
-                        "targets" to (prefs.getStringSet("targets", emptySet())?.toList() ?: emptyList<String>()),
-                        "label" to prefs.getString("label", null),
-                        "until" to prefs.getLong("until", 0), "allow" to prefs.getLong("allow", 0),
-                        "last" to prefs.getLong("last", 0), "sched" to prefs.getBoolean("sched", false),
-                        "days" to prefs.getInt("days", 0), "from" to prefs.getInt("from", 0),
-                        "to" to prefs.getInt("to", 0), "limit" to prefs.getInt("limit", 0),
-                        "opens" to prefs.getInt("opens", 0)))
+                        "presets" to stores.filterKeys { it != RuleSlot.GENERAL }
+                            .map { (slot, store) -> slot.key to store.ruleStatus() }.toMap()
+                    ))
                     "settings" -> { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); result.success(null) }
                     "usageSettings" -> {
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
                         result.success(null)
                     }
                     "start" -> {
+                        check(slot == RuleSlot.GENERAL)
                         val targets = targetList()
                         val eligible = eligibleApps()
                         check(targets.isNotEmpty() && targets.all { it in eligible })
@@ -104,6 +103,8 @@ class MainActivity : FlutterActivity() {
                         check(!schedule || from != to)
                         check(limit == 0 || hasUsageAccess())
                         check(schedule || limit > 0 || opens > 0)
+                        check(slot != RuleSlot.DAILY || (!schedule && limit > 0 && opens == 0))
+                        check(slot != RuleSlot.BEDTIME || (schedule && limit == 0 && opens == 0))
                         prefs.edit().clear()
                             .putStringSet("targets", targets.toSet())
                             .putString("label", targets.joinToString(", ") { eligible[it] ?: it })
@@ -118,7 +119,6 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "break" -> {
-                        check(prefs.getStringSet("targets", emptySet())?.isNotEmpty() == true)
                         check(OpeningGuard.connected != null)
                         val duration = call.argument<Int>("minutes") ?: 1
                         check(duration in listOf(1, 5, 10, 15, 30))
@@ -126,17 +126,19 @@ class MainActivity : FlutterActivity() {
                         if (ticket != null) {
                             checkNotNull(OpeningGuard.connected).acceptPrompt(ticket, duration)
                         } else {
+                            check(prefs.ruleTargets().isNotEmpty())
                             val until = prefs.getLong("until", 0)
-                            val next = now + duration * 60000L
-                            val end = if (until > now) minOf(next, until) else next
-                            prefs.edit().putLong("allow", end).apply()
+                            check(until == 0L || until > now)
+                            prefs.edit().putLong("allow", ruleBreakEnd(now, duration, until)).apply()
                         }
                         result.success(null)
                     }
                     "end", "resetRules" -> {
-                        prefs.edit().clear().apply()
                         if (call.method == "resetRules") {
+                            stores.values.forEach { it.edit().clear().apply() }
                             getSharedPreferences("intervention_options", MODE_PRIVATE).edit().clear().apply()
+                        } else {
+                            prefs.edit().clear().apply()
                         }
                         OpeningGuard.connected?.clearPrompt()
                         OpeningGuard.connected?.configure()
