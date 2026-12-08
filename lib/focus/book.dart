@@ -53,7 +53,10 @@ class FocusBook {
     if (existing is Map && nextRot == priorRot && nextFocus == priorFocus) {
       return false;
     }
-    final next = {...current, key: {'rot': nextRot, 'focus': nextFocus}};
+    final next = {
+      ...current,
+      key: {'rot': nextRot, 'focus': nextFocus},
+    };
     if (next.length > 30) {
       final keep = next.keys.toList()..sort();
       for (final old in keep.take(next.length - 30)) {
@@ -64,17 +67,30 @@ class FocusBook {
     return true;
   }
 
-  void start(int minutes, String intention) {
+  List<String> get focusApps =>
+      (data['focusApps'] as List?)?.whereType<String>().toList() ?? const [];
+
+  List<String> get activeFocusApps =>
+      (active?['apps'] as List?)?.whereType<String>().toList() ?? const [];
+
+  void start(
+    int minutes,
+    String intention, {
+    Iterable<String> apps = const [],
+  }) {
     if (minutes < 1 || minutes > 180 || active != null)
       throw StateError('Invalid start');
     final stamp = now();
+    final targets = apps.toSet().toList();
     write({
+      'focusApps': targets,
       'active': {
         'started': stamp,
         'since': stamp,
         'bank': 0,
         'plan': minutes * 60000,
         'intention': intention.trim(),
+        if (targets.isNotEmpty) 'apps': targets,
       },
     });
   }
@@ -117,11 +133,13 @@ class FocusBook {
               (session['plan'] as int) -
               (session['bank'] as int)
         : now();
+    // Keep package selections out of completed session history.
+    final entry = {...session}..remove('apps');
     write({
       'active': null,
       'history': [
         ...history,
-        {...session, 'end': end, 'actual': elapsed, 'complete': complete},
+        {...entry, 'end': end, 'actual': elapsed, 'complete': complete},
       ],
     });
   }

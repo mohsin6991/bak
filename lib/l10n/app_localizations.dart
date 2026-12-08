@@ -169,8 +169,74 @@ abstract class AppLocalizations {
   /// No description provided for @mode.
   ///
   /// In en, this message translates to:
-  /// **'Timer only. Other apps remain available.'**
+  /// **'Timer only. Your saved block rules still apply.'**
   String get mode;
+
+  /// No description provided for @focusBlockPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps to block'**
+  String get focusBlockPick;
+
+  /// No description provided for @focusBlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use selected apps'**
+  String get focusBlockDone;
+
+  /// No description provided for @focusBlockConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Accessibility lets BAK notice when a chosen app opens and return you to Home. BAK does not read screen text or send this information off your device.'**
+  String get focusBlockConsent;
+
+  /// No description provided for @focusBlockSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 app selected for this session.} other{{count} apps selected for this session.}}'**
+  String focusBlockSelected(int count);
+
+  /// No description provided for @focusBlockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Focus blocking is on for 1 app.} other{Focus blocking is on for {count} apps.}}'**
+  String focusBlockOn(int count);
+
+  /// No description provided for @focusBlockPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus blocking is paused. Your other rules still apply.'**
+  String get focusBlockPaused;
+
+  /// No description provided for @focusBlockPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer is running, but app blocking needs Android Accessibility.'**
+  String get focusBlockPermission;
+
+  /// No description provided for @focusBlockMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more selected apps are no longer available. Only available apps can be blocked.'**
+  String get focusBlockMissing;
+
+  /// No description provided for @focusBlockError.
+  ///
+  /// In en, this message translates to:
+  /// **'BAK couldn’t confirm app blocking. Your timer still works.'**
+  String get focusBlockError;
+
+  /// No description provided for @focusBlockChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking focus blocking…'**
+  String get focusBlockChecking;
+
+  /// No description provided for @focusBlockCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'BAK couldn’t confirm the focus block ended. You can turn off BAK in Android Accessibility if needed.'**
+  String get focusBlockCleanup;
 
   /// No description provided for @length.
   ///

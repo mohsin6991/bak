@@ -6,7 +6,8 @@ import android.content.SharedPreferences
 internal enum class RuleSlot(val key: String, val file: String) {
     GENERAL("general", "opening"),
     DAILY("daily", "opening_daily"),
-    BEDTIME("bedtime", "opening_bedtime");
+    BEDTIME("bedtime", "opening_bedtime"),
+    FOCUS("focus", "opening_focus");
 
     companion object {
         fun parse(key: String?): RuleSlot = if (key == null) GENERAL else entries.first { it.key == key }
@@ -106,3 +107,8 @@ internal fun matchingRules(
     app in it.ruleTargets() && !it.allowsApp(app, now) &&
         it.getLong("until", 0).let { end -> end == 0L || end > now }
 }
+
+// The native guard can expire the focus rule even if Flutter is in the
+// background or its timer is no longer running.
+internal fun focusDeadline(now: Long, remaining: Long): Long =
+    now + remaining.coerceIn(0, 180 * 60_000L)

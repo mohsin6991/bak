@@ -39,6 +39,11 @@ fun main() {
     val expired = prefs("until" to 900L, "targets" to setOf(video))
     check(matchingRules(listOf(expired), video, 1000).isEmpty())
     check(ruleBreakEnd(1000, 10, 3000) == 3000L)
+    check(focusDeadline(1000, 120_000L) == 121_000L)
+    check(focusDeadline(1000, Long.MAX_VALUE) == 10_801_000L)
+    val focus = prefs("until" to focusDeadline(1000, 120_000), "targets" to setOf(video))
+    check(blocked(video, listOf(focus, limit, bedtime), 30, true) == 3)
+    check(blocked(video, listOf(focus, limit, bedtime), 30, true, 121_000) == 2)
     check(inRuleWindow(60, 6, 1 shl 5, 22 * 60, 7 * 60))
-    println("12 concurrent-rule and break checks passed")
+    println("16 concurrent-rule and break checks passed")
 }

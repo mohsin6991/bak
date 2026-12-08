@@ -45,7 +45,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get start => 'Start focus';
 
   @override
-  String get mode => 'Timer only. Other apps remain available.';
+  String get mode => 'Timer only. Your saved block rules still apply.';
+
+  @override
+  String get focusBlockPick => 'Choose apps to block';
+
+  @override
+  String get focusBlockDone => 'Use selected apps';
+
+  @override
+  String get focusBlockConsent =>
+      'Android Accessibility lets BAK notice when a chosen app opens and return you to Home. BAK does not read screen text or send this information off your device.';
+
+  @override
+  String focusBlockSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps selected for this session.',
+      one: '1 app selected for this session.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusBlockOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Focus blocking is on for $count apps.',
+      one: 'Focus blocking is on for 1 app.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusBlockPaused =>
+      'Focus blocking is paused. Your other rules still apply.';
+
+  @override
+  String get focusBlockPermission =>
+      'The timer is running, but app blocking needs Android Accessibility.';
+
+  @override
+  String get focusBlockMissing =>
+      'One or more selected apps are no longer available. Only available apps can be blocked.';
+
+  @override
+  String get focusBlockError =>
+      'BAK couldn’t confirm app blocking. Your timer still works.';
+
+  @override
+  String get focusBlockChecking => 'Checking focus blocking…';
+
+  @override
+  String get focusBlockCleanup =>
+      'BAK couldn’t confirm the focus block ended. You can turn off BAK in Android Accessibility if needed.';
 
   @override
   String get length => 'Duration in minutes';

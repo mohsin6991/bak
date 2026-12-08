@@ -90,3 +90,14 @@ kotlinc android/app/src/main/kotlin/com/example/bak/OpeningRules.kt \
   tool/check_opening_rules.kt -cp "$sdk_jar" -include-runtime -d /tmp/bak-rules.jar
 java -cp "/tmp/bak-rules.jar:$sdk_jar" com.example.bak.Check_opening_rulesKt
 ```
+
+## Android: choose apps for a focus session
+
+On **Focus**, choose a duration and optionally select apps. BAK adds a separate
+block only while the timer runs; pause or end the timer without changing saved
+Daily Limit or Bedtime rules. An Android deadline ends the block even if the
+Flutter timer is in the background. Without Accessibility, the timer still
+works and BAK tells you that app blocking is off. Android's existing optional
+automatic pause screen can still grant a temporary exception for one app.
+Focus breaks/Pomodoro cycles, stricter focus mode and iPhone shielding are
+separate work.

@@ -100,7 +100,7 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
       final data = await OpeningRule.channel.invokeMapMethod<String, dynamic>(
         'status',
       );
-      if (data == null) throw StateError('Missing Android rule status');
+      if (data == null) throw PlatformException(code: 'missingRuleStatus');
       final options = widget.edit == null && !widget.overview
           ? await OpeningRule.channel.invokeMapMethod<String, String>('apps')
           : null;

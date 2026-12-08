@@ -67,6 +67,44 @@ class MainActivity : FlutterActivity() {
                         "presets" to stores.filterKeys { it != RuleSlot.GENERAL }
                             .map { (slot, store) -> slot.key to store.ruleStatus() }.toMap()
                     ))
+                    "syncFocus" -> {
+                        val focus = stores.getValue(RuleSlot.FOCUS)
+                        val requested = targetList().toSet()
+                        val remaining = call.argument<Number>("remainingMs")?.toLong() ?: 0L
+                        val guard = OpeningGuard.connected
+                        if (remaining <= 0 || requested.isEmpty() || guard == null) {
+                            if (focus.ruleTargets().isNotEmpty()) {
+                                focus.edit().clear().apply()
+                                guard?.clearPrompt()
+                                guard?.configure()
+                            }
+                            result.success(if (remaining > 0 && requested.isNotEmpty()) "permission" else "off")
+                        } else {
+                            val session = checkNotNull(call.argument<Number>("session")).toLong()
+                            val eligible = eligibleApps()
+                            val selected = requested.intersect(eligible.keys)
+                            if (selected.isEmpty()) {
+                                focus.edit().clear().apply()
+                                guard.clearPrompt()
+                                guard.configure()
+                                result.success("missing")
+                            } else {
+                                val sameRun = focus.getLong("focusSession", Long.MIN_VALUE) == session &&
+                                    focus.ruleTargets() == selected && focus.getLong("until", 0) > now
+                                val edit = focus.edit()
+                                if (!sameRun) {
+                                    edit.clear()
+                                    guard.clearPrompt()
+                                }
+                                edit.putLong("focusSession", session)
+                                    .putStringSet("targets", selected)
+                                    .putString("label", selected.joinToString(", ") { eligible.getValue(it) })
+                                    .putLong("until", focusDeadline(now, remaining)).apply()
+                                if (!sameRun) guard.configure()
+                                result.success(if (selected.size == requested.size) "on" else "partial")
+                            }
+                        }
+                    }
                     "settings" -> { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); result.success(null) }
                     "usageSettings" -> {
                         startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
@@ -126,6 +164,7 @@ class MainActivity : FlutterActivity() {
                         if (ticket != null) {
                             checkNotNull(OpeningGuard.connected).acceptPrompt(ticket, duration)
                         } else {
+                            check(slot != RuleSlot.FOCUS)
                             check(prefs.ruleTargets().isNotEmpty())
                             val until = prefs.getLong("until", 0)
                             check(until == 0L || until > now)
@@ -138,6 +177,7 @@ class MainActivity : FlutterActivity() {
                             stores.values.forEach { it.edit().clear().apply() }
                             getSharedPreferences("intervention_options", MODE_PRIVATE).edit().clear().apply()
                         } else {
+                            check(slot != RuleSlot.FOCUS)
                             prefs.edit().clear().apply()
                         }
                         OpeningGuard.connected?.clearPrompt()

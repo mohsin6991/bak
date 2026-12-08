@@ -10,6 +10,7 @@ import 'brain/weekly_recap_card.dart';
 import 'rules/break_intervention.dart';
 import 'rules/opening_rule.dart';
 import 'rules/rule_summary.dart';
+import 'focus/app_picker.dart';
 import 'focus/book.dart';
 import 'focus/celebration.dart';
 import 'focus/timer_ring.dart';
@@ -34,6 +35,10 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   Timer? ticker;
   bool invalid = false, failed = false, finished = false;
   bool showingRulePrompt = false;
+  late Set<String> focusDraft = book.focusApps.toSet();
+  String? focusProtection;
+  int focusRevision = 0;
+
   @override
   void initState() {
     super.initState();
@@ -43,26 +48,80 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       OpeningRule.channel.setMethodCallHandler((call) async {
         if (call.method == 'promptAvailable') await showRulePrompt();
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) => showRulePrompt());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (book.focusApps.isNotEmpty) syncFocus();
+        showRulePrompt();
+      });
     }
   }
 
   void tick() {
-    if (book.active != null && !failed)
-      change(() {
-        if (book.reconcile()) {
-          finished = true;
-          tab = 1;
-          HapticFeedback.mediumImpact();
-        }
-      });
+    if (book.active == null || failed) return;
+    final hadApps = book.activeFocusApps.isNotEmpty;
+    var completed = false;
+    change(() {
+      if (book.reconcile()) {
+        completed = true;
+        finished = true;
+        tab = 1;
+        HapticFeedback.mediumImpact();
+      }
+    });
+    if (completed && hadApps) syncFocus();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       tick();
+      if (book.activeFocusApps.isNotEmpty) syncFocus();
       showRulePrompt();
+    }
+  }
+
+  Future<void> editFocusApps() async {
+    final apps = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => FocusAppPicker(initial: focusDraft),
+    );
+    if (mounted && apps != null) setState(() => focusDraft = apps);
+  }
+
+  Future<void> openFocusSettings() async {
+    try {
+      await OpeningRule.channel.invokeMethod<void>('settings');
+    } on Exception {
+      if (mounted) setState(() => focusProtection = 'error');
+    }
+  }
+
+  Future<void> syncFocus() async {
+    if (!mounted || !OpeningRule.supported) return;
+    final active = book.active;
+    final apps = book.activeFocusApps;
+    final remaining = active?['since'] != null
+        ? (active!['plan'] as int) - book.elapsed
+        : 0;
+    final revision = ++focusRevision;
+    final shouldBlock = remaining > 0 && apps.isNotEmpty;
+    if (shouldBlock) setState(() => focusProtection = 'pending');
+    String? response;
+    try {
+      response = await OpeningRule.channel.invokeMethod<String>('syncFocus', {
+        if (shouldBlock) 'session': active!['started'],
+        'targets': shouldBlock ? apps : const <String>[],
+        'remainingMs': shouldBlock ? remaining : 0,
+      });
+    } on Exception {
+      response = 'error';
+    }
+    if (!mounted || revision != focusRevision) return;
+    setState(() => focusProtection = response ?? 'error');
+    if (!shouldBlock && response != 'off') {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(labels.focusBlockCleanup)));
     }
   }
 
@@ -84,10 +143,8 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       final minutes = await Navigator.of(context).push<int>(
         MaterialPageRoute(
           fullscreenDialog: true,
-          builder: (_) => BreakIntervention(
-            targetLabel: prompt['label'],
-            singleApp: true,
-          ),
+          builder: (_) =>
+              BreakIntervention(targetLabel: prompt['label'], singleApp: true),
         ),
       );
       if (!mounted) return;
@@ -97,16 +154,16 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
           'minutes': minutes,
         });
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(labels.breakGranted)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(labels.breakGranted)));
         }
       }
     } on PlatformException {
       if (mounted && ticket != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(labels.ruleError)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(labels.ruleError)));
       }
     } on MissingPluginException {
       // This is not a device with the Android intervention bridge.
@@ -217,23 +274,50 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         ),
         if (active['intention'] != '')
           Text(active['intention'], textAlign: TextAlign.center),
-        Text(labels.mode, textAlign: TextAlign.center),
-        button(
-          active['since'] == null ? labels.resume : labels.pause,
-          () => change(() {
+        if (!OpeningRule.supported || book.activeFocusApps.isEmpty)
+          Text(labels.mode, textAlign: TextAlign.center)
+        else ...[
+          Text(
+            active['since'] == null
+                ? labels.focusBlockPaused
+                : switch (focusProtection) {
+                    'on' => labels.focusBlockOn(book.activeFocusApps.length),
+                    'permission' => labels.focusBlockPermission,
+                    'missing' || 'partial' => labels.focusBlockMissing,
+                    'error' || 'off' => labels.focusBlockError,
+                    _ => labels.focusBlockChecking,
+                  },
+            textAlign: TextAlign.center,
+          ),
+          if (active['since'] != null && focusProtection == 'permission')
+            TextButton(
+              onPressed: openFocusSettings,
+              child: Text(labels.consentRule),
+            ),
+          if (active['since'] != null &&
+              (focusProtection == 'error' || focusProtection == 'off'))
+            TextButton(onPressed: syncFocus, child: Text(labels.retry)),
+        ],
+        button(active['since'] == null ? labels.resume : labels.pause, () {
+          final hadApps = book.activeFocusApps.isNotEmpty;
+          change(() {
             HapticFeedback.selectionClick();
             book.togglePause();
-          }),
-        ),
+          });
+          if (!failed && hadApps) syncFocus();
+        }),
         OutlinedButton(
           onPressed: () async {
             if (await confirm(labels.confirm, labels.end, labels.keep) &&
-                mounted)
+                mounted) {
+              final hadApps = book.activeFocusApps.isNotEmpty;
               change(() {
                 HapticFeedback.mediumImpact();
                 book.end();
                 tab = 3;
               });
+              if (!failed && hadApps) syncFocus();
+            }
           },
           child: Text(labels.end),
         ),
@@ -273,7 +357,11 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       ];
     return [
       heading(labels.focus),
-      Text(labels.mode),
+      Text(
+        focusDraft.isEmpty || !OpeningRule.supported
+            ? labels.mode
+            : labels.focusBlockSelected(focusDraft.length),
+      ),
       Wrap(
         spacing: 8,
         children: [
@@ -303,17 +391,27 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         maxLength: 120,
         decoration: InputDecoration(labelText: labels.intent),
       ),
-      button(
-        labels.start,
-        () => change(() {
+      if (OpeningRule.supported)
+        OutlinedButton.icon(
+          onPressed: editFocusApps,
+          icon: const Icon(Icons.app_blocking_outlined),
+          label: Text(labels.focusBlockPick),
+        ),
+      button(labels.start, () {
+        change(() {
           final value = int.tryParse(minutes.text);
           invalid = value == null || value < 1 || value > 180;
           if (!invalid) {
             HapticFeedback.lightImpact();
-            book.start(value!, intention.text);
+            book.start(
+              value!,
+              intention.text,
+              apps: OpeningRule.supported ? focusDraft : const [],
+            );
           }
-        }),
-      ),
+        });
+        if (!failed && !invalid && book.activeFocusApps.isNotEmpty) syncFocus();
+      }),
     ];
   }
 
@@ -348,14 +446,12 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         button(labels.begin, () => change(() => book.write({'welcome': true}))),
       ];
     if (tab == 1) return focus();
-    if (tab == 2) return [heading(labels.limits), const OpeningRule(overview: true)];
+    if (tab == 2)
+      return [heading(labels.limits), const OpeningRule(overview: true)];
     if (tab == 4)
       return [
         heading(labels.settings),
-        Text(
-          labels.budgetTitle,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text(labels.budgetTitle, style: Theme.of(context).textTheme.titleLarge),
         Text(labels.budgetExplain),
         Wrap(
           spacing: 8,
@@ -392,12 +488,16 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                   'welcome': false,
                   'active': null,
                   'history': [],
+                  'focusApps': [],
                   'days': {},
                 });
                 tab = 0;
                 finished = false;
                 intention.clear();
                 minutes.text = '25';
+                focusDraft = {};
+                focusProtection = null;
+                focusRevision++;
                 invalid = false;
               });
             }
