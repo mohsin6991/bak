@@ -81,6 +81,15 @@ class MainActivity : FlutterActivity() {
                             result.success(if (remaining > 0 && requested.isNotEmpty()) "permission" else "off")
                         } else {
                             val session = checkNotNull(call.argument<Number>("session")).toLong()
+                            val windows = call.argument<List<List<Number>>>("workWindows")?.map { pair ->
+                                require(pair.size == 2)
+                                pair.map(Number::toLong)
+                            }
+                            val deadline = if (windows == null) focusDeadline(now, remaining) else {
+                                require(remaining in 1L..210 * 60_000L)
+                                now + remaining
+                            }
+                            val encodedWindows = windows?.let { encodeFocusWindows(now, remaining, it) }
                             val eligible = eligibleApps()
                             val selected = requested.intersect(eligible.keys)
                             if (selected.isEmpty()) {
@@ -99,7 +108,10 @@ class MainActivity : FlutterActivity() {
                                 edit.putLong("focusSession", session)
                                     .putStringSet("targets", selected)
                                     .putString("label", selected.joinToString(", ") { eligible.getValue(it) })
-                                    .putLong("until", focusDeadline(now, remaining)).apply()
+                                    .putLong("until", deadline)
+                                if (encodedWindows == null) edit.remove("focusWindows")
+                                else edit.putString("focusWindows", encodedWindows)
+                                edit.apply()
                                 if (!sameRun) guard.configure()
                                 result.success(if (selected.size == requested.size) "on" else "partial")
                             }

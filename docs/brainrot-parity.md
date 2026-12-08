@@ -101,3 +101,15 @@ works and BAK tells you that app blocking is off. Android's existing optional
 automatic pause screen can still grant a temporary exception for one app.
 Focus breaks/Pomodoro cycles, stricter focus mode and iPhone shielding are
 separate work.
+
+## Pomodoro
+
+Choose **Focus → Pomodoro** for two to four focus rounds with automatic breaks.
+You can change the focus length and break length, pause the whole cycle, or end
+it early. Session history counts focus time only. The single timer is unchanged.
+
+On Android, selected apps are covered only during the focus windows, including
+when BAK is in the background. Daily Limit and Bedtime stay active independently.
+Android still evaluates rules on app/window opening; it does not forcibly close
+an app already open at the instant a break ends. Background phase notifications
+and iPhone shielding are not included.

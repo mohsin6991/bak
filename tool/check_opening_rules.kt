@@ -45,5 +45,19 @@ fun main() {
     check(blocked(video, listOf(focus, limit, bedtime), 30, true) == 3)
     check(blocked(video, listOf(focus, limit, bedtime), 30, true, 121_000) == 2)
     check(inRuleWindow(60, 6, 1 shl 5, 22 * 60, 7 * 60))
-    println("16 concurrent-rule and break checks passed")
+    val workWindows = encodeFocusWindows(1000, 150_000, listOf(
+        listOf(0L, 60_000L), listOf(90_000L, 150_000L)
+    ))
+    val pomodoro = prefs("until" to 151_000L, "focusWindows" to workWindows, "targets" to setOf(video))
+    check(pomodoro.timedBlockEnd(1000) == 61_000L)
+    check(pomodoro.timedBlockEnd(61_000) == 0L)
+    check(pomodoro.timedBlockEnd(90_999) == 0L)
+    check(pomodoro.timedBlockEnd(91_000) == 151_000L)
+    check(blocked(video, listOf(pomodoro, bedtime), 0, true, 70_000) == 1)
+    check(blocked(video, listOf(pomodoro, bedtime), 0, true, 95_000) == 2)
+    check(blocked(video, listOf(pomodoro, bedtime), 0, false, 151_000) == 0)
+    check(runCatching {
+        encodeFocusWindows(0, 1000, listOf(listOf(0L, 900L), listOf(850L, 1000L)))
+    }.isFailure)
+    println("24 concurrent-rule and break checks passed")
 }

@@ -45,6 +45,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get start => 'Start focus';
 
   @override
+  String get pomodoroTitle => 'Pomodoro';
+
+  @override
+  String get pomodoroTimer => 'Single timer';
+
+  @override
+  String get pomodoroExplain =>
+      'Switch automatically between focus and breaks. The last round ends without an extra break.';
+
+  @override
+  String get pomodoroInvalid => 'Enter 1 to 45 minutes per round.';
+
+  @override
+  String get pomodoroBreakLength => 'Break length';
+
+  @override
+  String get pomodoroRoundCount => 'Focus rounds';
+
+  @override
+  String pomodoroMinutes(int count) {
+    return '$count min break';
+  }
+
+  @override
+  String pomodoroRounds(int count) {
+    return '$count rounds';
+  }
+
+  @override
+  String pomodoroRound(int current, int total) {
+    return 'Round $current of $total';
+  }
+
+  @override
+  String get pomodoroWork => 'Focus time';
+
+  @override
+  String get pomodoroRest => 'Break time';
+
+  @override
+  String get pomodoroRestApps =>
+      'Focus blocking takes a break too. Your other rules still apply.';
+
+  @override
   String get mode => 'Timer only. Your saved block rules still apply.';
 
   @override

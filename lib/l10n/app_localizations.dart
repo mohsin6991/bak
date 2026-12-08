@@ -166,6 +166,78 @@ abstract class AppLocalizations {
   /// **'Start focus'**
   String get start;
 
+  /// No description provided for @pomodoroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pomodoro'**
+  String get pomodoroTitle;
+
+  /// No description provided for @pomodoroTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Single timer'**
+  String get pomodoroTimer;
+
+  /// No description provided for @pomodoroExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch automatically between focus and breaks. The last round ends without an extra break.'**
+  String get pomodoroExplain;
+
+  /// No description provided for @pomodoroInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 45 minutes per round.'**
+  String get pomodoroInvalid;
+
+  /// No description provided for @pomodoroBreakLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Break length'**
+  String get pomodoroBreakLength;
+
+  /// No description provided for @pomodoroRoundCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus rounds'**
+  String get pomodoroRoundCount;
+
+  /// No description provided for @pomodoroMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min break'**
+  String pomodoroMinutes(int count);
+
+  /// No description provided for @pomodoroRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rounds'**
+  String pomodoroRounds(int count);
+
+  /// No description provided for @pomodoroRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {current} of {total}'**
+  String pomodoroRound(int current, int total);
+
+  /// No description provided for @pomodoroWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get pomodoroWork;
+
+  /// No description provided for @pomodoroRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Break time'**
+  String get pomodoroRest;
+
+  /// No description provided for @pomodoroRestApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus blocking takes a break too. Your other rules still apply.'**
+  String get pomodoroRestApps;
+
   /// No description provided for @mode.
   ///
   /// In en, this message translates to:

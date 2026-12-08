@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'pomodoro.dart';
 
 typedef Entry = Map<String, dynamic>;
 
@@ -73,13 +74,37 @@ class FocusBook {
   List<String> get activeFocusApps =>
       (active?['apps'] as List?)?.whereType<String>().toList() ?? const [];
 
+  PomodoroPlan? get pomodoro {
+    final settings = active?['pomodoro'];
+    return settings is Map ? PomodoroPlan.fromJson(settings) : null;
+  }
+
   void start(
     int minutes,
     String intention, {
     Iterable<String> apps = const [],
+    int? rounds,
+    int breakMinutes = 5,
   }) {
-    if (minutes < 1 || minutes > 180 || active != null)
+    if (minutes < 1 || minutes > 180 || active != null) {
       throw StateError('Invalid start');
+    }
+    if (rounds != null &&
+        (rounds < 2 ||
+            rounds > 4 ||
+            minutes > 45 ||
+            breakMinutes < 1 ||
+            breakMinutes > 10)) {
+      throw StateError('Invalid Pomodoro plan');
+    }
+    final workMs = minutes * 60000;
+    final plan = rounds == null
+        ? null
+        : PomodoroPlan(
+            workMs: workMs,
+            breakMs: breakMinutes * 60000,
+            rounds: rounds,
+          );
     final stamp = now();
     final targets = apps.toSet().toList();
     write({
@@ -88,7 +113,8 @@ class FocusBook {
         'started': stamp,
         'since': stamp,
         'bank': 0,
-        'plan': minutes * 60000,
+        'plan': plan?.totalMs ?? workMs,
+        if (plan != null) 'pomodoro': plan.toJson(),
         'intention': intention.trim(),
         if (targets.isNotEmpty) 'apps': targets,
       },
@@ -134,12 +160,15 @@ class FocusBook {
               (session['bank'] as int)
         : now();
     // Keep package selections out of completed session history.
+    final plan = pomodoro;
+    final actual = plan?.focusedAt(elapsed) ?? elapsed;
     final entry = {...session}..remove('apps');
+    if (plan != null) entry['plan'] = plan.workTotalMs;
     write({
       'active': null,
       'history': [
         ...history,
-        {...entry, 'end': end, 'actual': elapsed, 'complete': complete},
+        {...entry, 'end': end, 'actual': actual, 'complete': complete},
       ],
     });
   }

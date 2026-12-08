@@ -85,7 +85,7 @@ internal fun blockingRules(
 ): List<SharedPreferences> = matching.filter { rule ->
     val limit = rule.getInt("limit", 0)
     ruleBlocks(
-        now < rule.getLong("until", 0),
+        now < rule.timedBlockEnd(now),
         scheduled(rule),
         limit,
         if (limit > 0) usage() else null,
@@ -105,10 +105,38 @@ internal fun matchingRules(
     stores: Collection<SharedPreferences>, app: String, now: Long,
 ): List<SharedPreferences> = stores.filter {
     app in it.ruleTargets() && !it.allowsApp(app, now) &&
-        it.getLong("until", 0).let { end -> end == 0L || end > now }
+        it.getLong("until", 0).let { end ->
+            end == 0L || (end > now && it.timedBlockEnd(now) > now)
+        }
 }
 
 // The native guard can expire the focus rule even if Flutter is in the
 // background or its timer is no longer running.
 internal fun focusDeadline(now: Long, remaining: Long): Long =
     now + remaining.coerceIn(0, 180 * 60_000L)
+
+// Bound and validate the relative work windows from Flutter before installing
+// them as an app-opening rule. Separate windows leave real gaps for breaks.
+internal fun encodeFocusWindows(now: Long, remaining: Long, windows: List<List<Long>>): String {
+    require(windows.size in 1..4)
+    var previous = -1L
+    return windows.joinToString(",") { pair ->
+        require(pair.size == 2)
+        val (start, end) = pair
+        require(start > previous && start >= 0 && end > start && end <= remaining)
+        previous = end
+        "${now + start}:${now + end}"
+    }
+}
+
+internal fun SharedPreferences.timedBlockEnd(now: Long): Long {
+    val until = getLong("until", 0)
+    val windows = getString("focusWindows", null) ?: return until
+    if (until <= now) return 0
+    for (entry in windows.split(',')) {
+        val start = entry.substringBefore(':').toLongOrNull() ?: continue
+        val end = entry.substringAfter(':').toLongOrNull() ?: continue
+        if (now >= start && now < end) return minOf(end, until)
+    }
+    return 0
+}

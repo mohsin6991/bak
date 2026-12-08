@@ -192,8 +192,8 @@ class OpeningGuard : AccessibilityService() {
         // A prompt is for a single app, even when two rules cover it.
         // A rule-wide break from the Block tab is handled separately.
         stores.values.filter { request.app in it.ruleTargets() }.forEach { rule ->
-            val until = rule.getLong("until", 0)
-            if (until == 0L || until > now) {
+            val until = rule.timedBlockEnd(now)
+            if (rule.getLong("until", 0) == 0L || until > now) {
                 val key = "appAllow/${request.app}"
                 val end = ruleBreakEnd(now, minutes, until)
                 rule.edit().putLong(key, maxOf(end, rule.getLong(key, 0))).apply()

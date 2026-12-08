@@ -38,6 +38,9 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   late Set<String> focusDraft = book.focusApps.toSet();
   String? focusProtection;
   int focusRevision = 0;
+  bool pomodoroMode = false;
+  int pomodoroRounds = 4;
+  int pomodoroBreak = 5;
 
   @override
   void initState() {
@@ -100,9 +103,11 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
     if (!mounted || !OpeningRule.supported) return;
     final active = book.active;
     final apps = book.activeFocusApps;
+    final elapsed = active == null ? 0 : book.elapsed;
     final remaining = active?['since'] != null
-        ? (active!['plan'] as int) - book.elapsed
+        ? (active!['plan'] as int) - elapsed
         : 0;
+    final plan = book.pomodoro;
     final revision = ++focusRevision;
     final shouldBlock = remaining > 0 && apps.isNotEmpty;
     if (shouldBlock) setState(() => focusProtection = 'pending');
@@ -112,6 +117,8 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         if (shouldBlock) 'session': active!['started'],
         'targets': shouldBlock ? apps : const <String>[],
         'remainingMs': shouldBlock ? remaining : 0,
+        if (shouldBlock && plan != null)
+          'workWindows': plan.remainingWorkWindows(elapsed),
       });
     } on Exception {
       response = 'error';
@@ -264,12 +271,26 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   );
   List<Widget> focus() {
     final active = book.active;
-    if (active != null)
+    if (active != null) {
+      final elapsed = book.elapsed;
+      final plan = book.pomodoro;
+      final phase = plan?.phaseAt(elapsed);
+      final phaseElapsed = phase?.elapsed ?? elapsed;
+      final phaseDuration = phase?.duration ?? active['plan'] as int;
+      final resting = phase?.resting == true;
       return [
-        heading(labels.left),
+        heading(
+          phase == null
+              ? labels.left
+              : resting
+              ? labels.pomodoroRest
+              : labels.pomodoroWork,
+        ),
+        if (phase != null)
+          Text(labels.pomodoroRound(phase.round, plan!.rounds)),
         TimerRing(
-          progress: book.elapsed / (active['plan'] as int),
-          label: duration((active['plan'] as int) - book.elapsed),
+          progress: phaseElapsed / phaseDuration,
+          label: duration(phaseDuration - phaseElapsed),
           paused: active['since'] == null,
         ),
         if (active['intention'] != '')
@@ -280,6 +301,8 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
           Text(
             active['since'] == null
                 ? labels.focusBlockPaused
+                : resting
+                ? labels.pomodoroRestApps
                 : switch (focusProtection) {
                     'on' => labels.focusBlockOn(book.activeFocusApps.length),
                     'permission' => labels.focusBlockPermission,
@@ -322,6 +345,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
           child: Text(labels.end),
         ),
       ];
+    }
     if (finished && book.history.isNotEmpty)
       return [
         SizedBox(
@@ -357,6 +381,18 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       ];
     return [
       heading(labels.focus),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: Text(labels.pomodoroTimer)),
+          ButtonSegment(value: true, label: Text(labels.pomodoroTitle)),
+        ],
+        selected: {pomodoroMode},
+        onSelectionChanged: (value) => change(() {
+          pomodoroMode = value.single;
+          invalid = false;
+        }),
+      ),
+      if (pomodoroMode) Text(labels.pomodoroExplain),
       Text(
         focusDraft.isEmpty || !OpeningRule.supported
             ? labels.mode
@@ -365,7 +401,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       Wrap(
         spacing: 8,
         children: [
-          for (final value in [15, 25, 45, 60])
+          for (final value in [15, 25, 45, if (!pomodoroMode) 60])
             ChoiceChip(
               label: Text('$value ${labels.mins}'),
               selected: minutes.text == '$value',
@@ -383,9 +419,37 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         onChanged: (_) => setState(() => invalid = false),
         decoration: InputDecoration(
           labelText: labels.length,
-          errorText: invalid ? labels.invalid : null,
+          errorText: invalid
+              ? (pomodoroMode ? labels.pomodoroInvalid : labels.invalid)
+              : null,
         ),
       ),
+      if (pomodoroMode) ...[
+        Text(labels.pomodoroBreakLength),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final value in [3, 5, 10])
+              ChoiceChip(
+                label: Text(labels.pomodoroMinutes(value)),
+                selected: pomodoroBreak == value,
+                onSelected: (_) => change(() => pomodoroBreak = value),
+              ),
+          ],
+        ),
+        Text(labels.pomodoroRoundCount),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final value in [2, 3, 4])
+              ChoiceChip(
+                label: Text(labels.pomodoroRounds(value)),
+                selected: pomodoroRounds == value,
+                onSelected: (_) => change(() => pomodoroRounds = value),
+              ),
+          ],
+        ),
+      ],
       TextField(
         controller: intention,
         maxLength: 120,
@@ -400,13 +464,16 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       button(labels.start, () {
         change(() {
           final value = int.tryParse(minutes.text);
-          invalid = value == null || value < 1 || value > 180;
+          invalid =
+              value == null || value < 1 || value > (pomodoroMode ? 45 : 180);
           if (!invalid) {
             HapticFeedback.lightImpact();
             book.start(
               value!,
               intention.text,
               apps: OpeningRule.supported ? focusDraft : const [],
+              rounds: pomodoroMode ? pomodoroRounds : null,
+              breakMinutes: pomodoroBreak,
             );
           }
         });
@@ -498,6 +565,9 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                 focusDraft = {};
                 focusProtection = null;
                 focusRevision++;
+                pomodoroMode = false;
+                pomodoroRounds = 4;
+                pomodoroBreak = 5;
                 invalid = false;
               });
             }
