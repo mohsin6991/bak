@@ -244,6 +244,120 @@ abstract class AppLocalizations {
   /// **'Timer only. Your saved block rules still apply.'**
   String get mode;
 
+  /// No description provided for @appListsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved app lists'**
+  String get appListsTitle;
+
+  /// No description provided for @appListNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New app list'**
+  String get appListNew;
+
+  /// No description provided for @appListEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit app list'**
+  String get appListEdit;
+
+  /// No description provided for @appListName.
+  ///
+  /// In en, this message translates to:
+  /// **'List name'**
+  String get appListName;
+
+  /// No description provided for @appListNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for your list.'**
+  String get appListNameRequired;
+
+  /// No description provided for @appListNameUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different name. That one is already taken.'**
+  String get appListNameUsed;
+
+  /// No description provided for @appListChooseApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps for the list'**
+  String get appListChooseApps;
+
+  /// No description provided for @appListSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save app list'**
+  String get appListSave;
+
+  /// No description provided for @appListDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete list'**
+  String get appListDelete;
+
+  /// No description provided for @appListDeleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String appListDeleteNamed(String name);
+
+  /// No description provided for @appListDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String appListDeleteTitle(String name);
+
+  /// No description provided for @appListNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing or deleting a list won’t change rules or sessions already set up.'**
+  String get appListNoChanges;
+
+  /// No description provided for @appListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lists yet. Make one to reuse the same apps in Focus or Block.'**
+  String get appListEmpty;
+
+  /// No description provided for @appListLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save up to {count} lists.'**
+  String appListLimit(int count);
+
+  /// No description provided for @appListCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 app} other{{count} apps}}'**
+  String appListCount(int count);
+
+  /// No description provided for @appListUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a saved app list'**
+  String get appListUse;
+
+  /// No description provided for @appListAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} of {total} apps available'**
+  String appListAvailable(int available, int total);
+
+  /// No description provided for @appListReplacesDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Using a list replaces the apps selected here.'**
+  String get appListReplacesDraft;
+
+  /// No description provided for @appListWriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update your saved app lists. Please try again.'**
+  String get appListWriteError;
+
   /// No description provided for @focusBlockPick.
   ///
   /// In en, this message translates to:

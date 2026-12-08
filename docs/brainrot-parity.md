@@ -113,3 +113,11 @@ when BAK is in the background. Daily Limit and Bedtime stay active independently
 Android still evaluates rules on app/window opening; it does not forcibly close
 an app already open at the instant a break ends. Background phase notifications
 and iPhone shielding are not included.
+
+## Saved app lists
+
+On Android, **Block → Saved app lists** lets you create, edit, or delete named
+groups of apps. Pick a list in Focus/Pomodoro or any Block rule editor to copy
+its currently available apps into that setup. Using a list replaces only the
+draft selection, not the saved rule until you save it. Existing sessions and
+rules keep their own app selections. Lists stay on this device.

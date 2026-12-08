@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import 'break_intervention.dart';
+import 'saved_app_list.dart';
+import 'saved_app_list_menu.dart';
 
 /// Lets the user build an opening rule over one or more distracting apps and
 /// shows its live state. A rule can block by an immediate 15-minute timer, a
@@ -42,11 +44,13 @@ class OpeningRule extends StatefulWidget {
     this.overview = false,
     this.setup = RuleSetup.custom,
     this.closeOnSave = false,
+    this.savedLists = const [],
   });
   final bool overview;
   final RuleSetup setup;
   final bool closeOnSave;
   final VoidCallback? edit;
+  final List<SavedAppList> savedLists;
   static const channel = MethodChannel('bak/rules');
   static bool get supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -243,7 +247,13 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.all(20),
-              children: [OpeningRule(setup: setup, closeOnSave: true)],
+              children: [
+                OpeningRule(
+                  setup: setup,
+                  closeOnSave: true,
+                  savedLists: widget.savedLists,
+                ),
+              ],
             ),
           ),
         ),
@@ -538,6 +548,12 @@ class _OpeningRuleState extends State<OpeningRule> with WidgetsBindingObserver {
               words.pickApps,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
+            if (widget.savedLists.isNotEmpty)
+              SavedAppListMenu(
+                lists: widget.savedLists,
+                available: apps.keys.toSet(),
+                onApply: (targets) => setState(() => selected = targets),
+              ),
             for (final entry in apps.entries)
               CheckboxListTile(
                 dense: true,

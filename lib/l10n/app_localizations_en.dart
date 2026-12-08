@@ -92,6 +92,84 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mode => 'Timer only. Your saved block rules still apply.';
 
   @override
+  String get appListsTitle => 'Saved app lists';
+
+  @override
+  String get appListNew => 'New app list';
+
+  @override
+  String get appListEdit => 'Edit app list';
+
+  @override
+  String get appListName => 'List name';
+
+  @override
+  String get appListNameRequired => 'Enter a name for your list.';
+
+  @override
+  String get appListNameUsed =>
+      'Use a different name. That one is already taken.';
+
+  @override
+  String get appListChooseApps => 'Choose apps for the list';
+
+  @override
+  String get appListSave => 'Save app list';
+
+  @override
+  String get appListDelete => 'Delete list';
+
+  @override
+  String appListDeleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String appListDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get appListNoChanges =>
+      'Editing or deleting a list won’t change rules or sessions already set up.';
+
+  @override
+  String get appListEmpty =>
+      'No lists yet. Make one to reuse the same apps in Focus or Block.';
+
+  @override
+  String appListLimit(int count) {
+    return 'You can save up to $count lists.';
+  }
+
+  @override
+  String appListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps',
+      one: '1 app',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appListUse => 'Use a saved app list';
+
+  @override
+  String appListAvailable(int available, int total) {
+    return '$available of $total apps available';
+  }
+
+  @override
+  String get appListReplacesDraft =>
+      'Using a list replaces the apps selected here.';
+
+  @override
+  String get appListWriteError =>
+      'Couldn’t update your saved app lists. Please try again.';
+
+  @override
   String get focusBlockPick => 'Choose apps to block';
 
   @override

@@ -10,6 +10,7 @@ import 'brain/weekly_recap_card.dart';
 import 'rules/break_intervention.dart';
 import 'rules/opening_rule.dart';
 import 'rules/rule_summary.dart';
+import 'rules/saved_app_lists_page.dart';
 import 'focus/app_picker.dart';
 import 'focus/book.dart';
 import 'focus/celebration.dart';
@@ -86,7 +87,8 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   Future<void> editFocusApps() async {
     final apps = await showDialog<Set<String>>(
       context: context,
-      builder: (_) => FocusAppPicker(initial: focusDraft),
+      builder: (_) =>
+          FocusAppPicker(initial: focusDraft, savedLists: book.savedAppLists),
     );
     if (mounted && apps != null) setState(() => focusDraft = apps);
   }
@@ -513,8 +515,25 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         button(labels.begin, () => change(() => book.write({'welcome': true}))),
       ];
     if (tab == 1) return focus();
-    if (tab == 2)
-      return [heading(labels.limits), const OpeningRule(overview: true)];
+    if (tab == 2) {
+      return [
+        heading(labels.limits),
+        OpeningRule(overview: true, savedLists: book.savedAppLists),
+        if (OpeningRule.supported)
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => SavedAppListsPage(book: book),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+            icon: const Icon(Icons.playlist_add),
+            label: Text(labels.appListsTitle),
+          ),
+      ];
+    }
     if (tab == 4)
       return [
         heading(labels.settings),
@@ -556,6 +575,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                   'active': null,
                   'history': [],
                   'focusApps': [],
+                  'savedAppLists': [],
                   'days': {},
                 });
                 tab = 0;

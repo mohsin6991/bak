@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../rules/saved_app_list.dart';
 import 'pomodoro.dart';
 
 typedef Entry = Map<String, dynamic>;
@@ -66,6 +67,63 @@ class FocusBook {
     }
     write({'days': next});
     return true;
+  }
+
+  static const savedAppListLimit = 20;
+
+  List<SavedAppList> get savedAppLists {
+    final stored = data['savedAppLists'];
+    if (stored is! List) return [];
+    return [
+      for (final item in stored)
+        if (item is Map &&
+            item['id'] is String &&
+            item['name'] is String &&
+            item['apps'] is List)
+          SavedAppList.fromJson(item),
+    ];
+  }
+
+  bool canNameAppList(String value, {String? except}) {
+    final name = value.trim();
+    return name.isNotEmpty &&
+        name.length <= 40 &&
+        !savedAppLists.any(
+          (list) =>
+              list.id != except &&
+              list.name.toLowerCase() == name.toLowerCase(),
+        );
+  }
+
+  void saveAppList(String name, Set<String> apps, {String? id}) {
+    final lists = savedAppLists;
+    final index = lists.indexWhere((list) => list.id == id);
+    if (!canNameAppList(name, except: id) ||
+        apps.isEmpty ||
+        (id != null && index < 0) ||
+        (id == null && lists.length >= savedAppListLimit)) {
+      throw StateError('Invalid app list');
+    }
+    var key = id;
+    if (key == null) {
+      final stamp = now();
+      var suffix = 0;
+      do {
+        key = '$stamp-${suffix++}';
+      } while (lists.any((list) => list.id == key));
+    }
+    final next = SavedAppList(id: key!, name: name.trim(), apps: apps);
+    if (index < 0) {
+      lists.add(next);
+    } else {
+      lists[index] = next;
+    }
+    write({'savedAppLists': lists.map((list) => list.toJson()).toList()});
+  }
+
+  void deleteAppList(String id) {
+    final remaining = savedAppLists.where((list) => list.id != id);
+    write({'savedAppLists': remaining.map((list) => list.toJson()).toList()});
   }
 
   List<String> get focusApps =>
