@@ -2,12 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'usage/report.dart';
+import 'stats/time_stats.dart';
 import 'brain/brain.dart';
 import 'brain/brain_meter.dart';
 import 'brain/brain_trend.dart';
 import 'brain/weekly_recap_card.dart';
+import 'rules/break_intervention.dart';
 import 'rules/opening_rule.dart';
 import 'rules/rule_summary.dart';
+import 'rules/saved_app_lists_page.dart';
+import 'focus/app_picker.dart';
 import 'focus/book.dart';
 import 'focus/celebration.dart';
 import 'focus/timer_ring.dart';
@@ -31,31 +35,166 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   final intention = TextEditingController();
   Timer? ticker;
   bool invalid = false, failed = false, finished = false;
+  bool showingRulePrompt = false;
+  late Set<String> focusDraft = book.focusApps.toSet();
+  String? focusProtection;
+  int focusRevision = 0;
+  bool pomodoroMode = false;
+  int pomodoroRounds = 4;
+  int pomodoroBreak = 5;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     ticker = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    if (OpeningRule.supported) {
+      OpeningRule.channel.setMethodCallHandler((call) async {
+        if (call.method == 'promptAvailable') await showRulePrompt();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (book.focusApps.isNotEmpty) syncFocus();
+        showRulePrompt();
+      });
+    }
   }
 
   void tick() {
-    if (book.active != null && !failed)
-      change(() {
-        if (book.reconcile()) {
-          finished = true;
-          tab = 1;
-          HapticFeedback.mediumImpact();
-        }
-      });
+    if (book.active == null || failed) return;
+    final hadApps = book.activeFocusApps.isNotEmpty;
+    var completed = false;
+    change(() {
+      if (book.reconcile()) {
+        completed = true;
+        finished = true;
+        tab = 1;
+        HapticFeedback.mediumImpact();
+      }
+    });
+    if (completed && hadApps) syncFocus();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) tick();
+    if (state == AppLifecycleState.resumed) {
+      tick();
+      if (book.activeFocusApps.isNotEmpty) syncFocus();
+      showRulePrompt();
+    }
+  }
+
+  Future<void> editFocusApps() async {
+    final apps = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) =>
+          FocusAppPicker(initial: focusDraft, savedLists: book.savedAppLists),
+    );
+    if (mounted && apps != null) setState(() => focusDraft = apps);
+  }
+
+  Future<void> openFocusSettings() async {
+    try {
+      await OpeningRule.channel.invokeMethod<void>('settings');
+    } on Exception {
+      if (mounted) setState(() => focusProtection = 'error');
+    }
+  }
+
+  Future<void> syncFocus() async {
+    if (!mounted || !OpeningRule.supported) return;
+    final active = book.active;
+    final apps = book.activeFocusApps;
+    final elapsed = active == null ? 0 : book.elapsed;
+    final remaining = active?['since'] != null
+        ? (active!['plan'] as int) - elapsed
+        : 0;
+    final plan = book.pomodoro;
+    final revision = ++focusRevision;
+    final shouldBlock = remaining > 0 && apps.isNotEmpty;
+    if (shouldBlock) setState(() => focusProtection = 'pending');
+    String? response;
+    try {
+      response = await OpeningRule.channel.invokeMethod<String>('syncFocus', {
+        if (shouldBlock) 'session': active!['started'],
+        'targets': shouldBlock ? apps : const <String>[],
+        'remainingMs': shouldBlock ? remaining : 0,
+        if (shouldBlock && plan != null)
+          'workWindows': plan.remainingWorkWindows(elapsed),
+      });
+    } on Exception {
+      response = 'error';
+    }
+    if (!mounted || revision != focusRevision) return;
+    setState(() => focusProtection = response ?? 'error');
+    if (!shouldBlock && response != 'off') {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(labels.focusBlockCleanup)));
+    }
+  }
+
+  Future<void> showRulePrompt() async {
+    if (!mounted ||
+        !OpeningRule.supported ||
+        showingRulePrompt ||
+        book.data['welcome'] != true) {
+      return;
+    }
+    showingRulePrompt = true;
+    String? ticket;
+    try {
+      final prompt = await OpeningRule.channel.invokeMapMethod<String, String>(
+        'takePrompt',
+      );
+      if (!mounted || prompt == null || prompt['ticket'] == null) return;
+      ticket = prompt['ticket'];
+      final minutes = await Navigator.of(context).push<int>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) =>
+              BreakIntervention(targetLabel: prompt['label'], singleApp: true),
+        ),
+      );
+      if (!mounted) return;
+      if (minutes != null) {
+        await OpeningRule.channel.invokeMethod<void>('break', {
+          'ticket': ticket,
+          'minutes': minutes,
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(labels.breakGranted)));
+        }
+      }
+    } on PlatformException {
+      if (mounted && ticket != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(labels.ruleError)));
+      }
+    } on MissingPluginException {
+      // This is not a device with the Android intervention bridge.
+    } finally {
+      if (ticket != null) {
+        try {
+          await OpeningRule.channel.invokeMethod<void>('dismissPrompt', {
+            'ticket': ticket,
+          });
+        } on PlatformException {
+          // Native state expires on its own.
+        } on MissingPluginException {
+          // The native bridge is not available.
+        }
+      }
+      showingRulePrompt = false;
+    }
   }
 
   @override
   void dispose() {
+    if (OpeningRule.supported) OpeningRule.channel.setMethodCallHandler(null);
     ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     minutes.dispose();
@@ -134,37 +273,81 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
   );
   List<Widget> focus() {
     final active = book.active;
-    if (active != null)
+    if (active != null) {
+      final elapsed = book.elapsed;
+      final plan = book.pomodoro;
+      final phase = plan?.phaseAt(elapsed);
+      final phaseElapsed = phase?.elapsed ?? elapsed;
+      final phaseDuration = phase?.duration ?? active['plan'] as int;
+      final resting = phase?.resting == true;
       return [
-        heading(labels.left),
+        heading(
+          phase == null
+              ? labels.left
+              : resting
+              ? labels.pomodoroRest
+              : labels.pomodoroWork,
+        ),
+        if (phase != null)
+          Text(labels.pomodoroRound(phase.round, plan!.rounds)),
         TimerRing(
-          progress: book.elapsed / (active['plan'] as int),
-          label: duration((active['plan'] as int) - book.elapsed),
+          progress: phaseElapsed / phaseDuration,
+          label: duration(phaseDuration - phaseElapsed),
           paused: active['since'] == null,
         ),
         if (active['intention'] != '')
           Text(active['intention'], textAlign: TextAlign.center),
-        Text(labels.mode, textAlign: TextAlign.center),
-        button(
-          active['since'] == null ? labels.resume : labels.pause,
-          () => change(() {
+        if (!OpeningRule.supported || book.activeFocusApps.isEmpty)
+          Text(labels.mode, textAlign: TextAlign.center)
+        else ...[
+          Text(
+            active['since'] == null
+                ? labels.focusBlockPaused
+                : resting
+                ? labels.pomodoroRestApps
+                : switch (focusProtection) {
+                    'on' => labels.focusBlockOn(book.activeFocusApps.length),
+                    'permission' => labels.focusBlockPermission,
+                    'missing' || 'partial' => labels.focusBlockMissing,
+                    'error' || 'off' => labels.focusBlockError,
+                    _ => labels.focusBlockChecking,
+                  },
+            textAlign: TextAlign.center,
+          ),
+          if (active['since'] != null && focusProtection == 'permission')
+            TextButton(
+              onPressed: openFocusSettings,
+              child: Text(labels.consentRule),
+            ),
+          if (active['since'] != null &&
+              (focusProtection == 'error' || focusProtection == 'off'))
+            TextButton(onPressed: syncFocus, child: Text(labels.retry)),
+        ],
+        button(active['since'] == null ? labels.resume : labels.pause, () {
+          final hadApps = book.activeFocusApps.isNotEmpty;
+          change(() {
             HapticFeedback.selectionClick();
             book.togglePause();
-          }),
-        ),
+          });
+          if (!failed && hadApps) syncFocus();
+        }),
         OutlinedButton(
           onPressed: () async {
             if (await confirm(labels.confirm, labels.end, labels.keep) &&
-                mounted)
+                mounted) {
+              final hadApps = book.activeFocusApps.isNotEmpty;
               change(() {
                 HapticFeedback.mediumImpact();
                 book.end();
                 tab = 3;
               });
+              if (!failed && hadApps) syncFocus();
+            }
           },
           child: Text(labels.end),
         ),
       ];
+    }
     if (finished && book.history.isNotEmpty)
       return [
         SizedBox(
@@ -200,11 +383,27 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
       ];
     return [
       heading(labels.focus),
-      Text(labels.mode),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: Text(labels.pomodoroTimer)),
+          ButtonSegment(value: true, label: Text(labels.pomodoroTitle)),
+        ],
+        selected: {pomodoroMode},
+        onSelectionChanged: (value) => change(() {
+          pomodoroMode = value.single;
+          invalid = false;
+        }),
+      ),
+      if (pomodoroMode) Text(labels.pomodoroExplain),
+      Text(
+        focusDraft.isEmpty || !OpeningRule.supported
+            ? labels.mode
+            : labels.focusBlockSelected(focusDraft.length),
+      ),
       Wrap(
         spacing: 8,
         children: [
-          for (final value in [15, 25, 45, 60])
+          for (final value in [15, 25, 45, if (!pomodoroMode) 60])
             ChoiceChip(
               label: Text('$value ${labels.mins}'),
               selected: minutes.text == '$value',
@@ -222,25 +421,66 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         onChanged: (_) => setState(() => invalid = false),
         decoration: InputDecoration(
           labelText: labels.length,
-          errorText: invalid ? labels.invalid : null,
+          errorText: invalid
+              ? (pomodoroMode ? labels.pomodoroInvalid : labels.invalid)
+              : null,
         ),
       ),
+      if (pomodoroMode) ...[
+        Text(labels.pomodoroBreakLength),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final value in [3, 5, 10])
+              ChoiceChip(
+                label: Text(labels.pomodoroMinutes(value)),
+                selected: pomodoroBreak == value,
+                onSelected: (_) => change(() => pomodoroBreak = value),
+              ),
+          ],
+        ),
+        Text(labels.pomodoroRoundCount),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final value in [2, 3, 4])
+              ChoiceChip(
+                label: Text(labels.pomodoroRounds(value)),
+                selected: pomodoroRounds == value,
+                onSelected: (_) => change(() => pomodoroRounds = value),
+              ),
+          ],
+        ),
+      ],
       TextField(
         controller: intention,
         maxLength: 120,
         decoration: InputDecoration(labelText: labels.intent),
       ),
-      button(
-        labels.start,
-        () => change(() {
+      if (OpeningRule.supported)
+        OutlinedButton.icon(
+          onPressed: editFocusApps,
+          icon: const Icon(Icons.app_blocking_outlined),
+          label: Text(labels.focusBlockPick),
+        ),
+      button(labels.start, () {
+        change(() {
           final value = int.tryParse(minutes.text);
-          invalid = value == null || value < 1 || value > 180;
+          invalid =
+              value == null || value < 1 || value > (pomodoroMode ? 45 : 180);
           if (!invalid) {
             HapticFeedback.lightImpact();
-            book.start(value!, intention.text);
+            book.start(
+              value!,
+              intention.text,
+              apps: OpeningRule.supported ? focusDraft : const [],
+              rounds: pomodoroMode ? pomodoroRounds : null,
+              breakMinutes: pomodoroBreak,
+            );
           }
-        }),
-      ),
+        });
+        if (!failed && !invalid && book.activeFocusApps.isNotEmpty) syncFocus();
+      }),
     ];
   }
 
@@ -275,14 +515,29 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         button(labels.begin, () => change(() => book.write({'welcome': true}))),
       ];
     if (tab == 1) return focus();
-    if (tab == 2) return [heading(labels.limits), const OpeningRule()];
+    if (tab == 2) {
+      return [
+        heading(labels.limits),
+        OpeningRule(overview: true, savedLists: book.savedAppLists),
+        if (OpeningRule.supported)
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => SavedAppListsPage(book: book),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+            icon: const Icon(Icons.playlist_add),
+            label: Text(labels.appListsTitle),
+          ),
+      ];
+    }
     if (tab == 4)
       return [
         heading(labels.settings),
-        Text(
-          labels.budgetTitle,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+        Text(labels.budgetTitle, style: Theme.of(context).textTheme.titleLarge),
         Text(labels.budgetExplain),
         Wrap(
           spacing: 8,
@@ -307,7 +562,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                 mounted) {
               if (OpeningRule.supported) {
                 try {
-                  await OpeningRule.channel.invokeMethod<void>('end');
+                  await OpeningRule.channel.invokeMethod<void>('resetRules');
                 } on Exception {
                   if (mounted) change(() => throw StateError('cleanup'));
                   return;
@@ -319,12 +574,20 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
                   'welcome': false,
                   'active': null,
                   'history': [],
+                  'focusApps': [],
+                  'savedAppLists': [],
                   'days': {},
                 });
                 tab = 0;
                 finished = false;
                 intention.clear();
                 minutes.text = '25';
+                focusDraft = {};
+                focusProtection = null;
+                focusRevision++;
+                pomodoroMode = false;
+                pomodoroRounds = 4;
+                pomodoroBreak = 5;
                 invalid = false;
               });
             }
@@ -335,6 +598,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
     if (tab == 3)
       return [
         heading(labels.progress),
+        TimeStats(book: book),
         BrainMeter(book: book),
         heading(labels.weeklyTitle),
         WeeklyRecapCard(

@@ -139,7 +139,7 @@ abstract class AppLocalizations {
   /// No description provided for @limits.
   ///
   /// In en, this message translates to:
-  /// **'Apps & Rules'**
+  /// **'Block'**
   String get limits;
 
   /// No description provided for @progress.
@@ -166,11 +166,263 @@ abstract class AppLocalizations {
   /// **'Start focus'**
   String get start;
 
+  /// No description provided for @pomodoroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pomodoro'**
+  String get pomodoroTitle;
+
+  /// No description provided for @pomodoroTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Single timer'**
+  String get pomodoroTimer;
+
+  /// No description provided for @pomodoroExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch automatically between focus and breaks. The last round ends without an extra break.'**
+  String get pomodoroExplain;
+
+  /// No description provided for @pomodoroInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 45 minutes per round.'**
+  String get pomodoroInvalid;
+
+  /// No description provided for @pomodoroBreakLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Break length'**
+  String get pomodoroBreakLength;
+
+  /// No description provided for @pomodoroRoundCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus rounds'**
+  String get pomodoroRoundCount;
+
+  /// No description provided for @pomodoroMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min break'**
+  String pomodoroMinutes(int count);
+
+  /// No description provided for @pomodoroRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rounds'**
+  String pomodoroRounds(int count);
+
+  /// No description provided for @pomodoroRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {current} of {total}'**
+  String pomodoroRound(int current, int total);
+
+  /// No description provided for @pomodoroWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get pomodoroWork;
+
+  /// No description provided for @pomodoroRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Break time'**
+  String get pomodoroRest;
+
+  /// No description provided for @pomodoroRestApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus blocking takes a break too. Your other rules still apply.'**
+  String get pomodoroRestApps;
+
   /// No description provided for @mode.
   ///
   /// In en, this message translates to:
-  /// **'Timer only. Other apps remain available.'**
+  /// **'Timer only. Your saved block rules still apply.'**
   String get mode;
+
+  /// No description provided for @appListsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved app lists'**
+  String get appListsTitle;
+
+  /// No description provided for @appListNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New app list'**
+  String get appListNew;
+
+  /// No description provided for @appListEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit app list'**
+  String get appListEdit;
+
+  /// No description provided for @appListName.
+  ///
+  /// In en, this message translates to:
+  /// **'List name'**
+  String get appListName;
+
+  /// No description provided for @appListNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name for your list.'**
+  String get appListNameRequired;
+
+  /// No description provided for @appListNameUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different name. That one is already taken.'**
+  String get appListNameUsed;
+
+  /// No description provided for @appListChooseApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps for the list'**
+  String get appListChooseApps;
+
+  /// No description provided for @appListSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save app list'**
+  String get appListSave;
+
+  /// No description provided for @appListDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete list'**
+  String get appListDelete;
+
+  /// No description provided for @appListDeleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String appListDeleteNamed(String name);
+
+  /// No description provided for @appListDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String appListDeleteTitle(String name);
+
+  /// No description provided for @appListNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing or deleting a list won’t change rules or sessions already set up.'**
+  String get appListNoChanges;
+
+  /// No description provided for @appListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lists yet. Make one to reuse the same apps in Focus or Block.'**
+  String get appListEmpty;
+
+  /// No description provided for @appListLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save up to {count} lists.'**
+  String appListLimit(int count);
+
+  /// No description provided for @appListCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 app} other{{count} apps}}'**
+  String appListCount(int count);
+
+  /// No description provided for @appListUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a saved app list'**
+  String get appListUse;
+
+  /// No description provided for @appListAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} of {total} apps available'**
+  String appListAvailable(int available, int total);
+
+  /// No description provided for @appListReplacesDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Using a list replaces the apps selected here.'**
+  String get appListReplacesDraft;
+
+  /// No description provided for @appListWriteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t update your saved app lists. Please try again.'**
+  String get appListWriteError;
+
+  /// No description provided for @focusBlockPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps to block'**
+  String get focusBlockPick;
+
+  /// No description provided for @focusBlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use selected apps'**
+  String get focusBlockDone;
+
+  /// No description provided for @focusBlockConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Accessibility lets BAK notice when a chosen app opens and return you to Home. BAK does not read screen text or send this information off your device.'**
+  String get focusBlockConsent;
+
+  /// No description provided for @focusBlockSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 app selected for this session.} other{{count} apps selected for this session.}}'**
+  String focusBlockSelected(int count);
+
+  /// No description provided for @focusBlockOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Focus blocking is on for 1 app.} other{Focus blocking is on for {count} apps.}}'**
+  String focusBlockOn(int count);
+
+  /// No description provided for @focusBlockPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus blocking is paused. Your other rules still apply.'**
+  String get focusBlockPaused;
+
+  /// No description provided for @focusBlockPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'The timer is running, but app blocking needs Android Accessibility.'**
+  String get focusBlockPermission;
+
+  /// No description provided for @focusBlockMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'One or more selected apps are no longer available. Only available apps can be blocked.'**
+  String get focusBlockMissing;
+
+  /// No description provided for @focusBlockError.
+  ///
+  /// In en, this message translates to:
+  /// **'BAK couldn’t confirm app blocking. Your timer still works.'**
+  String get focusBlockError;
+
+  /// No description provided for @focusBlockChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking focus blocking…'**
+  String get focusBlockChecking;
+
+  /// No description provided for @focusBlockCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'BAK couldn’t confirm the focus block ended. You can turn off BAK in Android Accessibility if needed.'**
+  String get focusBlockCleanup;
 
   /// No description provided for @length.
   ///
@@ -502,11 +754,83 @@ abstract class AppLocalizations {
   /// **'Restrict now · 15 minutes'**
   String get restrictNow;
 
-  /// No description provided for @allowMinute.
+  /// No description provided for @breakChoose.
   ///
   /// In en, this message translates to:
-  /// **'Allow this app for 1 minute'**
-  String get allowMinute;
+  /// **'Take a timed break'**
+  String get breakChoose;
+
+  /// No description provided for @breakStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause before you open'**
+  String get breakStopTitle;
+
+  /// No description provided for @breakStopTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rule still applies to {apps}. Do you need a short exception?'**
+  String breakStopTarget(String apps);
+
+  /// No description provided for @breakStopGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Your restriction is still in place. Do you need a short exception?'**
+  String get breakStopGeneric;
+
+  /// No description provided for @breakContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Consider a break'**
+  String get breakContinue;
+
+  /// No description provided for @breakPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'How much time would help?'**
+  String get breakPickTime;
+
+  /// No description provided for @breakTimeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause this rule for its apps. Other rules still apply.'**
+  String get breakTimeExplain;
+
+  /// No description provided for @breakStayFocused.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my rule on'**
+  String get breakStayFocused;
+
+  /// No description provided for @breakTimeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this app only. Other apps stay blocked, and timed rules still end as scheduled.'**
+  String get breakTimeSingle;
+
+  /// No description provided for @breakGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary access is on. Reopen the app when you’re ready.'**
+  String get breakGranted;
+
+  /// No description provided for @ruleShowPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Open BAK when a rule kicks in'**
+  String get ruleShowPause;
+
+  /// No description provided for @ruleShowPauseExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'When Android Accessibility detects a selected app opening, BAK tries to show a pause after returning you home. Off keeps the return-to-home reminder only.'**
+  String get ruleShowPauseExplain;
+
+  /// No description provided for @breakDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String breakDuration(int minutes);
 
   /// No description provided for @endRule.
   ///
@@ -733,7 +1057,7 @@ abstract class AppLocalizations {
   /// No description provided for @ruleNone.
   ///
   /// In en, this message translates to:
-  /// **'No app rule set yet. Add one in Apps & Rules.'**
+  /// **'No app rule set yet. Set one up in Block.'**
   String get ruleNone;
 
   /// No description provided for @ruleImmediate.
@@ -760,11 +1084,107 @@ abstract class AppLocalizations {
   /// **'Accessibility service is off — the rule isn\'t enforcing.'**
   String get ruleServiceOff;
 
-  /// No description provided for @windDownPreset.
+  /// No description provided for @blockCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Wind-down · block apps overnight'**
-  String get windDownPreset;
+  /// **'Saved rules'**
+  String get blockCurrent;
+
+  /// No description provided for @blockTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Limit and Bedtime can run together, with different apps in each.'**
+  String get blockTogether;
+
+  /// No description provided for @blockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved rule} other{{count} saved rules}}'**
+  String blockCount(int count);
+
+  /// No description provided for @blockEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {rule}'**
+  String blockEdit(String rule);
+
+  /// No description provided for @blockReplaceOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes only this rule. Your other rules stay on.'**
+  String get blockReplaceOnly;
+
+  /// No description provided for @blockInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Block now'**
+  String get blockInstant;
+
+  /// No description provided for @blockInstantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take 15 minutes away from the apps you choose.'**
+  String get blockInstantHint;
+
+  /// No description provided for @blockDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Limit'**
+  String get blockDaily;
+
+  /// No description provided for @blockDailyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a daily time budget for each selected app.'**
+  String get blockDailyHint;
+
+  /// No description provided for @blockBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get blockBedtime;
+
+  /// No description provided for @blockBedtimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep selected apps out of reach overnight.'**
+  String get blockBedtimeHint;
+
+  /// No description provided for @blockCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom rule'**
+  String get blockCustom;
+
+  /// No description provided for @blockCustomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a schedule, a usage limit or a cap on opens.'**
+  String get blockCustomHint;
+
+  /// No description provided for @blockReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace this rule?'**
+  String get blockReplace;
+
+  /// No description provided for @blockReplaceAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace rule'**
+  String get blockReplaceAction;
+
+  /// No description provided for @blockNeedsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily time limits need Android usage access.'**
+  String get blockNeedsUsage;
+
+  /// No description provided for @blockDistinctTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose different start and end times.'**
+  String get blockDistinctTimes;
 
   /// No description provided for @weeklyTitle.
   ///
@@ -861,6 +1281,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.'**
   String get welcomeBody;
+
+  /// No description provided for @statsDistracting.
+  ///
+  /// In en, this message translates to:
+  /// **'Distracting time'**
+  String get statsDistracting;
+
+  /// No description provided for @statsFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus time'**
+  String get statsFocus;
+
+  /// No description provided for @statsNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded'**
+  String get statsNotRecorded;
+
+  /// No description provided for @statsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get statsWeek;
+
+  /// No description provided for @statsDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0{{minutes}m} other{{hours}h {minutes}m}}'**
+  String statsDuration(int hours, int minutes);
+
+  /// No description provided for @statsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Average: {duration} across 1 recorded day} other{Average: {duration} across {count} recorded days}}'**
+  String statsAverage(String duration, int count);
+
+  /// No description provided for @statsCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded use of distracting apps only. Missing days are not zero.'**
+  String get statsCoverage;
 }
 
 class _AppLocalizationsDelegate

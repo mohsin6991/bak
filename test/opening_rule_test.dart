@@ -29,7 +29,8 @@ void main() {
             ..['until'] = now + 900000;
           return null;
         case 'break':
-          status['allow'] = now + 60000;
+          expect(call.arguments['minutes'], 10);
+          status['allow'] = now + 600000;
           return null;
         case 'end':
           status
@@ -69,14 +70,31 @@ void main() {
       tester
           .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save rule'))
           .onPressed,
-      isNotNull,
+      isNull, // No schedule or budget selected yet.
     );
 
     final restrict = find.textContaining('Restrict now');
     await tester.ensureVisible(restrict);
     await tester.tap(restrict);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Allow this app'));
+    final breakButton = find.text('Take a timed break');
+    await tester.ensureVisible(breakButton);
+    await tester.tap(breakButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Pause before you open'), findsOneWidget);
+    expect(find.text('10 minutes'), findsNothing);
+    await tester.tap(find.text('Consider a break'));
+    await tester.pumpAndSettle();
+    expect(find.text('How much time would help?'), findsOneWidget);
+    await tester.tap(find.text('Keep my rule on'));
+    await tester.pumpAndSettle();
+    expect(status['allow'], isNull);
+    await tester.ensureVisible(breakButton);
+    await tester.tap(breakButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Consider a break'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10 minutes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Break until'), findsOneWidget);
     await tester.tap(find.text('End restriction'));
@@ -117,6 +135,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    final schedule = find.text('Block on a daily schedule');
+    await tester.ensureVisible(schedule);
+    await tester.tap(schedule);
     await tester.pumpAndSettle();
     final save = find.textContaining('Save rule');
     await tester.ensureVisible(save);

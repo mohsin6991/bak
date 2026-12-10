@@ -30,7 +30,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get focus => 'Focus';
 
   @override
-  String get limits => 'Apps & Rules';
+  String get limits => 'Block';
 
   @override
   String get progress => 'Activity';
@@ -45,7 +45,184 @@ class AppLocalizationsEn extends AppLocalizations {
   String get start => 'Start focus';
 
   @override
-  String get mode => 'Timer only. Other apps remain available.';
+  String get pomodoroTitle => 'Pomodoro';
+
+  @override
+  String get pomodoroTimer => 'Single timer';
+
+  @override
+  String get pomodoroExplain =>
+      'Switch automatically between focus and breaks. The last round ends without an extra break.';
+
+  @override
+  String get pomodoroInvalid => 'Enter 1 to 45 minutes per round.';
+
+  @override
+  String get pomodoroBreakLength => 'Break length';
+
+  @override
+  String get pomodoroRoundCount => 'Focus rounds';
+
+  @override
+  String pomodoroMinutes(int count) {
+    return '$count min break';
+  }
+
+  @override
+  String pomodoroRounds(int count) {
+    return '$count rounds';
+  }
+
+  @override
+  String pomodoroRound(int current, int total) {
+    return 'Round $current of $total';
+  }
+
+  @override
+  String get pomodoroWork => 'Focus time';
+
+  @override
+  String get pomodoroRest => 'Break time';
+
+  @override
+  String get pomodoroRestApps =>
+      'Focus blocking takes a break too. Your other rules still apply.';
+
+  @override
+  String get mode => 'Timer only. Your saved block rules still apply.';
+
+  @override
+  String get appListsTitle => 'Saved app lists';
+
+  @override
+  String get appListNew => 'New app list';
+
+  @override
+  String get appListEdit => 'Edit app list';
+
+  @override
+  String get appListName => 'List name';
+
+  @override
+  String get appListNameRequired => 'Enter a name for your list.';
+
+  @override
+  String get appListNameUsed =>
+      'Use a different name. That one is already taken.';
+
+  @override
+  String get appListChooseApps => 'Choose apps for the list';
+
+  @override
+  String get appListSave => 'Save app list';
+
+  @override
+  String get appListDelete => 'Delete list';
+
+  @override
+  String appListDeleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String appListDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get appListNoChanges =>
+      'Editing or deleting a list won’t change rules or sessions already set up.';
+
+  @override
+  String get appListEmpty =>
+      'No lists yet. Make one to reuse the same apps in Focus or Block.';
+
+  @override
+  String appListLimit(int count) {
+    return 'You can save up to $count lists.';
+  }
+
+  @override
+  String appListCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps',
+      one: '1 app',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appListUse => 'Use a saved app list';
+
+  @override
+  String appListAvailable(int available, int total) {
+    return '$available of $total apps available';
+  }
+
+  @override
+  String get appListReplacesDraft =>
+      'Using a list replaces the apps selected here.';
+
+  @override
+  String get appListWriteError =>
+      'Couldn’t update your saved app lists. Please try again.';
+
+  @override
+  String get focusBlockPick => 'Choose apps to block';
+
+  @override
+  String get focusBlockDone => 'Use selected apps';
+
+  @override
+  String get focusBlockConsent =>
+      'Android Accessibility lets BAK notice when a chosen app opens and return you to Home. BAK does not read screen text or send this information off your device.';
+
+  @override
+  String focusBlockSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps selected for this session.',
+      one: '1 app selected for this session.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String focusBlockOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Focus blocking is on for $count apps.',
+      one: 'Focus blocking is on for 1 app.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get focusBlockPaused =>
+      'Focus blocking is paused. Your other rules still apply.';
+
+  @override
+  String get focusBlockPermission =>
+      'The timer is running, but app blocking needs Android Accessibility.';
+
+  @override
+  String get focusBlockMissing =>
+      'One or more selected apps are no longer available. Only available apps can be blocked.';
+
+  @override
+  String get focusBlockError =>
+      'BAK couldn’t confirm app blocking. Your timer still works.';
+
+  @override
+  String get focusBlockChecking => 'Checking focus blocking…';
+
+  @override
+  String get focusBlockCleanup =>
+      'BAK couldn’t confirm the focus block ended. You can turn off BAK in Android Accessibility if needed.';
 
   @override
   String get length => 'Duration in minutes';
@@ -220,7 +397,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restrictNow => 'Restrict now · 15 minutes';
 
   @override
-  String get allowMinute => 'Allow this app for 1 minute';
+  String get breakChoose => 'Take a timed break';
+
+  @override
+  String get breakStopTitle => 'Pause before you open';
+
+  @override
+  String breakStopTarget(String apps) {
+    return 'Your rule still applies to $apps. Do you need a short exception?';
+  }
+
+  @override
+  String get breakStopGeneric =>
+      'Your restriction is still in place. Do you need a short exception?';
+
+  @override
+  String get breakContinue => 'Consider a break';
+
+  @override
+  String get breakPickTime => 'How much time would help?';
+
+  @override
+  String get breakTimeExplain =>
+      'Pause this rule for its apps. Other rules still apply.';
+
+  @override
+  String get breakStayFocused => 'Keep my rule on';
+
+  @override
+  String get breakTimeSingle =>
+      'Allow this app only. Other apps stay blocked, and timed rules still end as scheduled.';
+
+  @override
+  String get breakGranted =>
+      'Temporary access is on. Reopen the app when you’re ready.';
+
+  @override
+  String get ruleShowPause => 'Open BAK when a rule kicks in';
+
+  @override
+  String get ruleShowPauseExplain =>
+      'When Android Accessibility detects a selected app opening, BAK tries to show a pause after returning you home. Off keeps the return-to-home reminder only.';
+
+  @override
+  String breakDuration(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get endRule => 'End restriction';
@@ -368,7 +596,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesSectionTitle => 'App rules';
 
   @override
-  String get ruleNone => 'No app rule set yet. Add one in Apps & Rules.';
+  String get ruleNone => 'No app rule set yet. Set one up in Block.';
 
   @override
   String get ruleImmediate => 'Blocking now · 15-minute timer';
@@ -386,7 +614,69 @@ class AppLocalizationsEn extends AppLocalizations {
       'Accessibility service is off — the rule isn\'t enforcing.';
 
   @override
-  String get windDownPreset => 'Wind-down · block apps overnight';
+  String get blockCurrent => 'Saved rules';
+
+  @override
+  String get blockTogether =>
+      'Daily Limit and Bedtime can run together, with different apps in each.';
+
+  @override
+  String blockCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved rules',
+      one: '1 saved rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String blockEdit(String rule) {
+    return 'Edit $rule';
+  }
+
+  @override
+  String get blockReplaceOnly =>
+      'This changes only this rule. Your other rules stay on.';
+
+  @override
+  String get blockInstant => 'Block now';
+
+  @override
+  String get blockInstantHint =>
+      'Take 15 minutes away from the apps you choose.';
+
+  @override
+  String get blockDaily => 'Daily Limit';
+
+  @override
+  String get blockDailyHint => 'Set a daily time budget for each selected app.';
+
+  @override
+  String get blockBedtime => 'Bedtime';
+
+  @override
+  String get blockBedtimeHint => 'Keep selected apps out of reach overnight.';
+
+  @override
+  String get blockCustom => 'Custom rule';
+
+  @override
+  String get blockCustomHint =>
+      'Set a schedule, a usage limit or a cap on opens.';
+
+  @override
+  String get blockReplace => 'Replace this rule?';
+
+  @override
+  String get blockReplaceAction => 'Replace rule';
+
+  @override
+  String get blockNeedsUsage => 'Daily time limits need Android usage access.';
+
+  @override
+  String get blockDistinctTimes => 'Choose different start and end times.';
 
   @override
   String get weeklyTitle => 'This week';
@@ -445,4 +735,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get welcomeBody =>
       'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.';
+
+  @override
+  String get statsDistracting => 'Distracting time';
+
+  @override
+  String get statsFocus => 'Focus time';
+
+  @override
+  String get statsNotRecorded => 'Not recorded';
+
+  @override
+  String get statsWeek => 'Last 7 days';
+
+  @override
+  String statsDuration(int hours, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '${hours}h ${minutes}m',
+      zero: '${minutes}m',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsAverage(String duration, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Average: $duration across $count recorded days',
+      one: 'Average: $duration across 1 recorded day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsCoverage =>
+      'Recorded use of distracting apps only. Missing days are not zero.';
 }
