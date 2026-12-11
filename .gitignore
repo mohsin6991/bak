@@ -1,4 +1,5 @@
 # Miscellaneous
+.claudetools/
 *.class
 *.log
 *.pyc

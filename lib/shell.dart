@@ -262,7 +262,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
           ),
         ),
         Text(
-          labels.tagline,
+          labels.rotTagline,
           textAlign: TextAlign.center,
           style: Theme.of(
             context,

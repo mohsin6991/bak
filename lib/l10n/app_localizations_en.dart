@@ -445,4 +445,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get welcomeBody =>
       'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.';
+
+  @override
+  String get rotTagline => 'The more you scroll, the more your brain rots.';
 }

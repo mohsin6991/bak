@@ -861,6 +861,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A calmer phone starts with one small choice. Grow your brain back, one focused minute at a time.'**
   String get welcomeBody;
+
+  /// No description provided for @rotTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'The more you scroll, the more your brain rots.'**
+  String get rotTagline;
 }
 
 class _AppLocalizationsDelegate

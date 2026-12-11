@@ -26,10 +26,7 @@ void main() {
       final book = FocusBook((_) {}, now: () => 0)..write({'welcome': true});
       await tester.pumpWidget(BakApp(book: book));
       await tester.pumpAndSettle();
-      expect(
-        find.bySemanticsLabel(RegExp('brain companion reading')),
-        findsWidgets,
-      );
+      expect(find.textContaining('brain rots'), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Activity'));
       await tester.pumpAndSettle();
