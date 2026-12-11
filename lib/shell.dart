@@ -396,7 +396,7 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
         ? const Color(0xff263b32)
         : const Color(0xfff6f8ef);
     return Scaffold(
-      backgroundColor: Meadow.sky,
+      backgroundColor: const Color(0xff12241a),
       body: SafeArea(
         bottom: false,
         child: DecoratedBox(
@@ -404,39 +404,25 @@ class _BakShellState extends State<BakShell> with WidgetsBindingObserver {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Meadow.grass, Color(0xff2e6338)],
+              colors: [Color(0xff12241a), Color(0xff224030)],
             ),
           ),
           child: ListView(
             key: PageStorageKey(tab),
             children: [
-              ColoredBox(
-                color: Meadow.sky,
-                child: Column(
-                  children: [
-                    if (ready)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          labels.brand,
-                          style: const TextStyle(
-                            color: Meadow.ink,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ExcludeSemantics(
-                      child: AnimatedMeadow(
-                        size: Size(
-                          MediaQuery.sizeOf(context).width,
-                          ready ? 104 : 176,
-                        ),
-                      ),
+              if (ready)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Text(
+                    labels.brand,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1.2,
                     ),
-                  ],
+                  ),
                 ),
-              ),
               Container(
                 margin: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 6),
